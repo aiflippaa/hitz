@@ -16,9 +16,9 @@ Built for the Solana Foundation **Perps & Prediction Markets** hackathon, Dec 1â
 
 | Watch | |
 |---|---|
-| Pitch video | [YouTube](PITCH_VIDEO_LINK) |
-| Technical walkthrough | [YouTube](TECHNICAL_VIDEO_LINK) |
-| Full product demo | [YouTube](DEMO_VIDEO_LINK) |
+| Pitch video | [YouTube](https://youtu.be/buQ4r2Wj2Js) |
+| Technical walkthrough | [YouTube](https://youtu.be/4vezz0zkWdQ) |
+| Full product demo | [YouTube](https://youtu.be/WAX9aC9u1Cc) |
 
 <p align="center">
 <img src="docs/screen-live.png" width="200"> <img src="docs/screen-call.png" width="200"> <img src="docs/screen-settle.png" width="200"> <img src="docs/screen-win.png" width="200">
