@@ -1,0 +1,21 @@
+# Dependencies
+node_modules
+
+# Lockfiles
+bun.lock
+
+# Rust / Cargo build artifacts
+target/debug
+target/release
+target/sbpf-solana-solana
+target/.rustc_info.json
+
+# Keys: never commit wallets or program keypairs
+target/wallet
+target/deploy/*-keypair.json
+
+# Anchor
+.anchor
+
+# OS files
+.DS_Store

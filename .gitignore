@@ -1,0 +1,23 @@
+# secrets: never commit
+.env
+.env.*
+!.env.example
+*.pem
+*keypair*.json
+id.json
+deploy-keypair*
+target/deploy/*.json
+supabase/.temp/
+supabase/.env*
+
+# build
+node_modules/
+dist/
+build/
+.next/
+target/
+.anchor/
+
+# misc
+.DS_Store
+*.log

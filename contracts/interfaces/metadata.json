@@ -1,0 +1,10 @@
+{
+  "programId": "Bg9ft6e39EqEZ8xz1fizuUZx8tFdm7UDtrTKc7YDUVGa",
+  "cluster": "devnet",
+  "configPda": "2nMnz2KmUN4DZWfeoKAruwLx1gMRnrbLTDn9tTJyqhwT",
+  "usdcMint": "3v8bWS213PiJqKEJAvWKmVGfVHgZD49tCKeXphVozoRC",
+  "usdcMintDerivation": "PDA of program Bg9ft6e39EqEZ8xz1fizuUZx8tFdm7UDtrTKc7YDUVGa with seeds [b\"usdc_mint\"]; also stored in Config.usdc_mint",
+  "authority": "542MDHiKKSJYAuS4oX86BFVFZPreE7qmmZtyaLLFdZmd",
+  "resolver": "542MDHiKKSJYAuS4oX86BFVFZPreE7qmmZtyaLLFdZmd",
+  "signature": "4Ws1nevWCwW15B7X8gmW12Haz6iJWEmDZpyTMwvwVuGWSH7ofokGwqzaHTkKkWwDLzpwrZKnbBLuZehigowE9axX"
+}

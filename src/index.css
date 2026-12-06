@@ -1,0 +1,364 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* HITZ design system. All colors are HSL channel tokens — reference them via hsl(var(--token)). */
+
+@layer base {
+  :root {
+    /* Foundation */
+    --background: 228 20% 5%;
+    --foreground: 220 25% 96%;
+
+    --card: 228 18% 8%;
+    --card-foreground: 220 25% 96%;
+    --popover: 228 18% 9%;
+    --popover-foreground: 220 25% 96%;
+
+    --primary: 220 25% 96%;
+    --primary-foreground: 228 20% 6%;
+    --secondary: 228 14% 13%;
+    --secondary-foreground: 220 25% 96%;
+    --muted: 228 14% 12%;
+    --muted-foreground: 225 10% 60%;
+    --accent: 228 14% 14%;
+    --accent-foreground: 220 25% 96%;
+    --destructive: 350 100% 60%;
+    --destructive-foreground: 228 20% 6%;
+
+    --border: 228 14% 15%;
+    --input: 228 14% 18%;
+    --ring: 148 100% 57%;
+    --radius: 1.25rem;
+
+    --sidebar-background: 228 18% 8%;
+    --sidebar-foreground: 220 25% 96%;
+    --sidebar-primary: 148 100% 57%;
+    --sidebar-primary-foreground: 150 60% 6%;
+    --sidebar-accent: 228 14% 14%;
+    --sidebar-accent-foreground: 220 25% 96%;
+    --sidebar-border: 228 14% 15%;
+    --sidebar-ring: 148 100% 57%;
+
+    /* Market semantics */
+    --hit: 148 100% 57%; /* #22FF88 — HIT / YES */
+    --hit-foreground: 150 70% 6%;
+    --brick: 350 100% 60%; /* #FF3355 — BRICK / NO */
+    --brick-foreground: 350 70% 8%;
+    --chase: 43 100% 62%; /* #FFC83D — CHASE */
+    --chase-foreground: 38 70% 8%;
+
+    /* Surfaces */
+    --surface: 228 18% 7.5%;
+    --surface-raised: 228 16% 10.5%;
+    --surface-sunken: 228 22% 3.5%;
+    --hairline: 228 10% 14%;
+    --line: 0 0% 100% / 0.08;
+
+    /* Slab */
+    --slab-plastic: 210 20% 88%;
+    --slab-label: 40 30% 94%;
+    --slab-label-ink: 228 25% 10%;
+
+    /* Effects */
+    --spotlight: radial-gradient(ellipse 90% 55% at 50% -12%, hsl(220 60% 72% / 0.07) 0%, hsl(220 60% 50% / 0.02) 45%, transparent 75%);
+    --shadow-card: 0 16px 32px -24px hsl(228 50% 2% / 0.8);
+    --glow-hit: 0 0 0 1px hsl(var(--hit) / 0.5), 0 0 16px -6px hsl(var(--hit) / 0.35);
+    --glow-brick: 0 0 0 1px hsl(var(--brick) / 0.5), 0 0 16px -6px hsl(var(--brick) / 0.35);
+    --glow-chase: 0 0 0 1px hsl(var(--chase) / 0.5), 0 0 16px -6px hsl(var(--chase) / 0.3);
+
+    --font-display: 'Anton', Impact, 'Arial Narrow', sans-serif;
+    --font-body: 'Inter', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, monospace;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    min-height: 100vh;
+    background-color: hsl(var(--background));
+    background-image: var(--spotlight);
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+    color: hsl(var(--foreground));
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+@layer components {
+  .hitz-card {
+    border-radius: 20px;
+    border: 1px solid hsl(var(--line));
+    background: linear-gradient(180deg, hsl(var(--surface-raised)) 0%, hsl(var(--surface)) 100%);
+    box-shadow: var(--shadow-card);
+  }
+
+  .chase-card {
+    border-color: hsl(var(--chase) / 0.28);
+    background:
+      radial-gradient(120% 60% at 50% 0%, hsl(var(--chase) / 0.09), transparent 60%),
+      linear-gradient(180deg, hsl(var(--surface-raised)) 0%, hsl(var(--surface)) 100%);
+  }
+
+  .stage-spotlight {
+    background:
+      radial-gradient(80% 70% at 50% 0%, hsl(var(--foreground) / 0.08), transparent 70%),
+      linear-gradient(180deg, hsl(var(--surface-raised)) 0%, hsl(var(--surface)) 100%);
+  }
+
+  .kicker {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    color: hsl(var(--muted-foreground));
+  }
+
+  .text-glow-hit { text-shadow: 0 0 14px hsl(var(--hit) / 0.25); }
+  .text-glow-brick { text-shadow: 0 0 14px hsl(var(--brick) / 0.25); }
+  .text-glow-chase { text-shadow: 0 0 14px hsl(var(--chase) / 0.25); }
+
+  /* ---------- Pack art (placeholder until real Collector Crypt art is supplied) ---------- */
+  .pack-art {
+    position: relative;
+    overflow: hidden;
+    border-radius: 12px;
+    color: hsl(var(--foreground));
+    background: linear-gradient(155deg, hsl(var(--pack-a)) 0%, hsl(var(--pack-b)) 100%);
+    box-shadow:
+      inset 0 0 0 1px hsl(0 0% 100% / 0.14),
+      0 14px 30px -14px hsl(var(--pack-a) / 0.7);
+  }
+  .pack-art::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(90% 50% at 50% 0%, hsl(0 0% 100% / 0.22), transparent 60%),
+      repeating-linear-gradient(115deg, transparent 0 14px, hsl(0 0% 100% / 0.05) 14px 15px);
+  }
+  .pack-art::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 35%, hsl(0 0% 100% / 0.22) 48%, transparent 60%);
+    opacity: 0; /* no idle shimmer: foil is reserved for wins */
+  }
+  .pack-art__crimp {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 7%;
+    z-index: 2;
+    background: repeating-linear-gradient(90deg, hsl(0 0% 100% / 0.28) 0 2px, transparent 2px 5px);
+  }
+  .pack-art[data-tier='classic'] { --pack-a: 205 85% 52%; --pack-b: 228 60% 14%; }
+  .pack-art[data-tier='elite'] { --pack-a: 262 65% 58%; --pack-b: 250 50% 12%; }
+  .pack-art[data-tier='platinum'] { --pack-a: 210 18% 72%; --pack-b: 220 16% 18%; }
+  .pack-art[data-tier='legendary'] { --pack-a: 43 100% 55%; --pack-b: 18 80% 18%; }
+  .pack-art[data-tier='grandline'] { --pack-a: 6 85% 52%; --pack-b: 350 60% 14%; }
+  .pack-art[data-tier='rookie'] { --pack-a: 160 55% 40%; --pack-b: 190 50% 11%; }
+
+  /* ---------- Graded slab ---------- */
+  .slab-scene { perspective: 1200px; }
+  .slab-face {
+    position: absolute;
+    inset: 0;
+    border-radius: 18px;
+    overflow: hidden;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+  .slab-shell {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+    border: 1px solid hsl(var(--slab-plastic) / 0.35);
+    background: linear-gradient(160deg, hsl(var(--slab-plastic) / 0.22), hsl(var(--slab-plastic) / 0.05) 60%, hsl(var(--slab-plastic) / 0.14));
+    box-shadow:
+      inset 0 1px 0 hsl(0 0% 100% / 0.25),
+      inset 0 0 0 6px hsl(var(--slab-plastic) / 0.04),
+      0 30px 60px -24px hsl(228 50% 2% / 0.9);
+  }
+  .slab-label {
+    border-radius: 8px;
+    padding: 8px 10px;
+    background: hsl(var(--slab-label));
+    color: hsl(var(--slab-label-ink));
+  }
+  .slab-sealed {
+    background:
+      radial-gradient(70% 50% at 50% 40%, hsl(var(--foreground) / 0.08), transparent 70%),
+      repeating-linear-gradient(45deg, hsl(var(--surface-raised)) 0 10px, hsl(var(--surface)) 10px 20px);
+  }
+
+  .card-art {
+    position: relative;
+    flex: 1;
+    overflow: hidden;
+    border-radius: 10px;
+    box-shadow: inset 0 0 0 1px hsl(0 0% 100% / 0.12);
+  }
+  .card-art::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(115deg, transparent 30%, hsl(0 0% 100% / 0.25) 45%, transparent 58%);
+    opacity: 0;
+  }
+  .card-art[data-outcome='hit']::after {
+    opacity: 1;
+    mix-blend-mode: screen;
+    background: var(--holo-gradient);
+    background-size: 300% 100%;
+    animation: holo-sweep 3s ease-in-out infinite;
+  }
+  .card-art[data-outcome='hit'] {
+    background:
+      radial-gradient(circle at 30% 20%, hsl(var(--hit) / 0.55), transparent 55%),
+      linear-gradient(160deg, hsl(160 50% 18%), hsl(228 30% 8%));
+  }
+  .card-art[data-outcome='brick'] {
+    background:
+      radial-gradient(circle at 70% 25%, hsl(var(--brick) / 0.35), transparent 55%),
+      linear-gradient(160deg, hsl(230 15% 22%), hsl(228 25% 7%));
+  }
+  .card-art[data-outcome='chase'] {
+    background:
+      radial-gradient(circle at 50% 35%, hsl(48 100% 85% / 0.6), transparent 45%),
+      conic-gradient(from 200deg at 50% 50%, hsl(var(--chase)), hsl(18 90% 55%), hsl(var(--chase)), hsl(48 100% 78%), hsl(var(--chase)));
+  }
+}
+
+/* ---------- Unlayered: wins over utilities where intended ---------- */
+:root {
+  --holo-gradient: linear-gradient(115deg, transparent 30%, hsl(0 100% 70% / 0.5) 38%, hsl(55 100% 70% / 0.5) 43%, hsl(150 100% 65% / 0.5) 48%, hsl(200 100% 70% / 0.5) 53%, hsl(290 100% 72% / 0.5) 58%, transparent 66%);
+}
+
+/* Every number is tabular monospace; headings stay Anton, body Inter. */
+.tabular-nums {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.font-display.tabular-nums { font-weight: 700; letter-spacing: -0.04em; }
+
+/* Film grain: one small static tile, no animation. */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Holo foil: wins and HIT results only. */
+.holo { position: relative; overflow: hidden; isolation: isolate; }
+.holo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background: var(--holo-gradient);
+  background-size: 300% 100%;
+  animation: holo-sweep 3s ease-in-out infinite;
+}
+@keyframes holo-sweep {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .holo::after, .card-art[data-outcome='hit']::after { animation: none; }
+  .ticker-track { animation: none !important; }
+}
+
+/* Grading-label header strip for market and settled cards. */
+.slab-strip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 16px;
+  border-bottom: 1px solid hsl(var(--line));
+  background: hsl(var(--slab-label) / 0.04);
+  border-radius: 20px 20px 0 0;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.frame-gold { border-color: hsl(var(--chase) / 0.6) !important; }
+.frame-silver { border-color: hsl(215 12% 76% / 0.55) !important; }
+.frame-bronze { border-color: hsl(25 55% 52% / 0.6) !important; }
+
+/* Hit ticker tape */
+.ticker-track { display: flex; width: max-content; animation: ticker-scroll 40s linear infinite; }
+.ticker-track:hover { animation-play-state: paused; }
+@keyframes ticker-scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+@keyframes foil-sweep {
+  0%, 100% { background-position: 100% 0; }
+  50% { background-position: 0% 0; }
+}
+
+/* ---------- Wallet modal (Solflare only) themed to HITZ ---------- */
+.wallet-adapter-modal-overlay {
+  background: hsl(var(--background) / 0.82) !important;
+}
+.wallet-adapter-modal-wrapper {
+  background: hsl(var(--surface)) !important;
+  border: 1px solid hsl(var(--hairline));
+  border-radius: 20px !important;
+  box-shadow: var(--shadow-card) !important;
+  font-family: var(--font-body) !important;
+}
+.wallet-adapter-modal-title {
+  font-family: var(--font-display) !important;
+  font-weight: 400 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: hsl(var(--foreground)) !important;
+}
+.wallet-adapter-modal-list .wallet-adapter-button {
+  font-family: var(--font-body) !important;
+  font-weight: 600 !important;
+  border-radius: 14px !important;
+  color: hsl(var(--foreground)) !important;
+}
+.wallet-adapter-modal-list .wallet-adapter-button:not([disabled]):hover {
+  background: hsl(var(--surface-raised)) !important;
+}
+.wallet-adapter-modal-list .wallet-adapter-button span {
+  color: hsl(var(--muted-foreground)) !important;
+}
+.wallet-adapter-modal-list-more {
+  font-family: var(--font-body) !important;
+  color: hsl(var(--muted-foreground)) !important;
+}
+.wallet-adapter-modal-list-more svg {
+  fill: hsl(var(--muted-foreground)) !important;
+}
+.wallet-adapter-modal-button-close {
+  background: hsl(var(--surface-raised)) !important;
+}
+.wallet-adapter-modal-button-close svg {
+  fill: hsl(var(--muted-foreground)) !important;
+}
