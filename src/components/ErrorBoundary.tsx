@@ -6,8 +6,13 @@ interface State {
 }
 
 /** Catches render errors and lazy-chunk load failures so a screen never goes blank. */
-export default class ErrorBoundary extends Component<{ children: ReactNode }, State> {
+export default class ErrorBoundary extends Component<{ children: ReactNode; resetKey?: string }, State> {
   state: State = { failed: false };
+
+  // Navigating to another route clears the error, so one bad screen never traps the whole app.
+  componentDidUpdate(prev: { resetKey?: string }) {
+    if (this.state.failed && prev.resetKey !== this.props.resetKey) this.setState({ failed: false });
+  }
 
   static getDerivedStateFromError(): State {
     return { failed: true };
@@ -25,6 +30,9 @@ export default class ErrorBoundary extends Component<{ children: ReactNode }, St
         <button type="button" onClick={() => window.location.reload()} className={actionButtonVariants({ tone: 'hit', size: 'lg' })}>
           Reload
         </button>
+        <a href="/" className={actionButtonVariants({ tone: 'primary', size: 'lg' })}>
+          Back to Live
+        </a>
       </div>
     );
   }

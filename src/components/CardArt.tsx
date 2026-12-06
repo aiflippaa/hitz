@@ -17,6 +17,10 @@ export default function CardArt({ card, className }: { card: PulledCard; classNa
         src={card.image}
         alt={card.name}
         referrerPolicy="no-referrer"
+        width={500}
+        height={800}
+        loading="lazy"
+        decoding="async"
         onError={() => setFailed(true)}
         className={cn('h-full w-full object-contain', className)}
       />

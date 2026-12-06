@@ -62,7 +62,7 @@ async function cc(mode: Mode, path: string, body?: unknown, timeoutMs = 25_000):
 const ccError = (b: Record<string, unknown>, fallback: string) =>
   [b.error, b.details, b.reason].filter((x) => typeof x === 'string' && x).join(' — ') || fallback;
 
-// ───────── Rip account (devnet) ─────────
+// Rip account (devnet)
 async function sha8(s: string) {
   return new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))).slice(0, 8);
 }
@@ -175,7 +175,7 @@ const isPubkey = (s: unknown): s is string => {
 };
 const isMode = (m: unknown): m is Mode => m === 'test' || m === 'real';
 
-// ───────── Card metadata from openPack.nftWon ─────────
+// Card metadata from openPack.nftWon
 interface NftWon {
   content?: { metadata?: { name?: string; attributes?: { trait_type?: string; value?: unknown }[] }; files?: { cc_cdn?: string; cdn_uri?: string; uri?: string }[] };
 }
@@ -204,7 +204,7 @@ function kickResolver() {
   }).catch(() => null);
 }
 
-// ───────── Actions ─────────
+// Actions
 async function generate(sb: SupabaseClient, p: Record<string, unknown>) {
   const ctx = new Ctx();
   try {

@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { Flame, Radio, Ticket, Trophy } from 'lucide-react';
+import { Flame, Radio, User } from 'lucide-react';
 import { useMemo } from 'react';
 import { useHitz } from '@/hooks/useHitz';
 import { buildPositions, isClaimable } from '@/lib/positions';
@@ -8,8 +8,7 @@ import { cn } from '@/lib/utils';
 const TABS = [
   { to: '/', label: 'Live', icon: Radio, end: true },
   { to: '/ripper', label: 'Rip', icon: Flame, end: false },
-  { to: '/leaders', label: 'Leaders', icon: Trophy, end: false },
-  { to: '/me', label: 'My Bets', icon: Ticket, end: false },
+  { to: '/u/me', label: 'Me', icon: User, end: false },
 ];
 
 export default function BottomNav() {
@@ -18,7 +17,7 @@ export default function BottomNav() {
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 md:hidden border-t border-hairline/60 bg-background/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl">
-      <div className="mx-auto grid h-[68px] max-w-md grid-cols-4">
+      <div className="mx-auto grid h-[68px] max-w-md grid-cols-3">
         {TABS.map(({ to, label, icon: Icon, end }) => (
           <NavLink
             key={to}
@@ -36,7 +35,7 @@ export default function BottomNav() {
                 {isActive && <span className="absolute top-0 h-0.5 w-10 rounded-full bg-hit" />}
                 <span className="relative">
                   <Icon className={cn('h-5 w-5', isActive && 'text-hit')} strokeWidth={2.25} />
-                  {label === 'My Bets' && claimable > 0 && (
+                  {label === 'Me' && claimable > 0 && (
                     <span className="absolute -right-2.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-hit px-1 text-[9px] font-bold text-hit-foreground">
                       {claimable}
                     </span>

@@ -2,7 +2,7 @@ import { motion } from 'framer-motion';
 import { CheckCircle2, Lock, Sparkles, Undo2 } from 'lucide-react';
 import CountdownRing from './CountdownRing';
 import { useCountdown } from '@/hooks/useNow';
-import { fmtClock } from '@/lib/clock';
+import { fitFont, fmtClock } from '@/lib/clock';
 import { countdownTone, TONE_TEXT as TEXT } from '@/lib/tones';
 import type { RipSession } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -24,8 +24,8 @@ export default function SessionCountdownRing({ session, size = 188 }: { session:
               initial={{ scale: 1.3, opacity: 0.4 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
-              className={cn('font-display leading-none tabular-nums', TEXT[tone])}
-              style={{ fontSize: size * 0.28 }}
+              className={cn('whitespace-nowrap font-display leading-none tabular-nums', TEXT[tone])}
+              style={{ fontSize: fitFont(fmtClock(secs), size * 0.28, size * 0.72) }}
             >
               {fmtClock(secs)}
             </motion.span>

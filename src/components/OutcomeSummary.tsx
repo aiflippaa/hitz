@@ -1,4 +1,4 @@
-import { impliedMultiple, isMarketRefunded, isPositiveSide, marketTotal, winningSide } from '@/lib/parimutuel';
+import { impliedMultiple, isMarketRefunded, isPositiveSide, marketTotal, refundWhy, winningSide } from '@/lib/parimutuel';
 import { mult, usd } from '@/lib/format';
 import type { MarketKind, RipSession } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -20,7 +20,7 @@ function OutcomeCard({ session, market }: { session: RipSession; market: MarketK
         {refunded ? 'Refund' : win}
       </div>
       <div className="mt-2 text-xs tabular-nums text-muted-foreground">
-        {refunded ? 'Full refund' : win ? `Paid ${mult(impliedMultiple(session.pools, win))}` : '—'} · {usd(marketTotal(session.pools, market))} pool
+        {refunded ? `Refunded — ${refundWhy(session, market)}` : win ? `Paid ${mult(impliedMultiple(session.pools, win))}` : '—'} · {usd(marketTotal(session.pools, market))} pool
       </div>
     </div>
   );

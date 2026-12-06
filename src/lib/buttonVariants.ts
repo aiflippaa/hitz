@@ -12,7 +12,7 @@ export const actionButtonVariants = cva(
         ghost: 'border border-hairline bg-surface-raised text-foreground hover:border-foreground/30',
       },
       size: {
-        sm: 'h-10 rounded-xl px-4 text-[15px]',
+        sm: 'h-11 rounded-xl px-4 text-[15px]',
         md: 'h-12 rounded-2xl px-5 text-lg',
         lg: 'h-14 rounded-2xl px-6 text-xl',
         xl: 'h-[72px] rounded-[20px] px-6 text-2xl',

@@ -12,7 +12,7 @@ export default function SoundToggle({ className }: { className?: string }) {
       aria-pressed={on}
       aria-label={on ? 'Mute sound' : 'Unmute sound'}
       className={cn(
-        'grid h-10 w-10 place-items-center rounded-full border border-hairline bg-surface-raised transition-colors duration-200 ease-hitz hover:border-foreground/30',
+        'grid h-11 w-11 place-items-center rounded-full border border-hairline bg-surface-raised transition-colors duration-200 ease-hitz hover:border-foreground/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         on ? 'text-foreground' : 'text-muted-foreground',
         className,
       )}

@@ -8,14 +8,16 @@ import OutcomeSummary from '@/components/OutcomeSummary';
 import RipperBadge from '@/components/RipperBadge';
 import SessionPositions from '@/components/SessionPositions';
 import SlabReveal from '@/components/SlabReveal';
+import ShareMenu from '@/components/ShareMenu';
 import ValueMeter from '@/components/ValueMeter';
+import { ReceiptSkeleton } from '@/components/RouteFallback';
 import { useHitz } from '@/hooks/useHitz';
 import { actionButtonVariants } from '@/lib/buttonVariants';
 import { outcomeOf } from '@/lib/parimutuel';
 
 const SettlementReceipt = () => {
   const { sessionId } = useParams();
-  const { sessions } = useHitz();
+  const { sessions, ready, loadError, refresh } = useHitz();
   const session = sessions.find((s) => s.id === sessionId);
   const [flipped, setFlipped] = useState(false);
 
@@ -25,10 +27,31 @@ const SettlementReceipt = () => {
   }, []);
 
   if (!session) {
+    if (!ready && !loadError) return <ReceiptSkeleton />;
     return (
       <div className="flex flex-col gap-4">
-        <BackLink to="/me" label="My bets" />
-        <EmptyState title="Receipt not found" body="This market is no longer in the feed." />
+        <BackLink to="/" label="Live" />
+        {!ready ? (
+          <EmptyState
+            title="Couldn't load this receipt"
+            body="Check your connection and try again."
+            action={
+              <button type="button" onClick={() => void refresh()} className={actionButtonVariants({ tone: 'hit', size: 'md' })}>
+                Retry
+              </button>
+            }
+          />
+        ) : (
+          <EmptyState
+            title="Receipt not found"
+            body="This market doesn't exist or is no longer in the feed."
+            action={
+              <Link to="/" className={actionButtonVariants({ tone: 'hit', size: 'md' })}>
+                Back to Live
+              </Link>
+            }
+          />
+        )}
       </div>
     );
   }
@@ -66,6 +89,7 @@ const SettlementReceipt = () => {
         <h1 className="mt-1 break-words text-balance font-display text-3xl uppercase leading-[1.05]">{session.pack.name}</h1>
       </div>
       <RipperBadge ripper={session.ripper} />
+      <ShareMenu session={session} tone="primary" label="Share this result" />
 
       {card ? (
         <>

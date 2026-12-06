@@ -1,5 +1,6 @@
-import { useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import Leaders from './Leaders';
 import FeaturedLiveCard from '@/components/FeaturedLiveCard';
 import HomeHero from '@/components/HomeHero';
 import HowItWorks from '@/components/HowItWorks';
@@ -7,36 +8,39 @@ import PackMarquee from '@/components/PackMarquee';
 import RipGrid from '@/components/RipGrid';
 import StatsStrip from '@/components/StatsStrip';
 import { actionButtonVariants } from '@/lib/buttonVariants';
-import { useFollows } from '@/hooks/useFollows';
 import { useHitz } from '@/hooks/useHitz';
 
 const Index = () => {
   const { sessions } = useHitz();
-  const { following } = useFollows();
+  const { hash } = useLocation();
+
+  // /leaders redirects to /#leaders: scroll to the section once the page has rendered.
+  useEffect(() => {
+    if (hash !== '#leaders') return;
+    const t = setTimeout(() => document.getElementById('leaders')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
+    return () => clearTimeout(t);
+  }, [hash]);
 
   const { live, settled } = useMemo(() => {
     const rank = { OPEN: 0, LOCKED: 1, RIPPING: 1, SETTLED: 2, VOID: 2 } as const;
     const live = sessions
       // Stale markets (never locked, 10 min past the timer) are not live.
       .filter((s) => (s.status === 'OPEN' && !s.stale) || s.status === 'LOCKED' || s.status === 'RIPPING')
-      .sort(
-        (a, b) =>
-          // Followed rippers first, then open before locked, then soonest to close.
-          Number(following.has(b.ripper.address)) - Number(following.has(a.ripper.address)) ||
-          rank[a.status] - rank[b.status] ||
-          a.closesAt - b.closesAt,
-      );
+      // Open before locked, then the market closest to locking first.
+      .sort((a, b) => rank[a.status] - rank[b.status] || a.closesAt - b.closesAt);
     const settled = sessions
       .filter((s) => s.status === 'SETTLED' || s.status === 'VOID')
       .sort((a, b) => (b.result?.settledAt ?? b.closesAt) - (a.result?.settledAt ?? a.closesAt))
       .slice(0, 6);
     return { live, settled };
-  }, [sessions, following]);
+  }, [sessions]);
 
   return (
     <div className="flex flex-col gap-6 md:gap-10">
       <HomeHero featured={live[0]} />
       <PackMarquee />
+
+      <HowItWorks />
 
       {live.length ? (
         <section className="flex flex-col gap-3">
@@ -63,7 +67,8 @@ const Index = () => {
         empty="No settled rips yet."
       />
 
-      <HowItWorks />
+      <Leaders embedded />
+
       <StatsStrip />
     </div>
   );

@@ -3,12 +3,14 @@ import CountdownRing from './CountdownRing';
 import LiveBadge from './LiveBadge';
 import MarketStatusPill from './MarketStatusPill';
 import OddsBar from './OddsBar';
+import OneSidedNote from './OneSidedNote';
 import PackArt from './PackArt';
 import ResultTag from './ResultTag';
 import SlabHeader from './SlabHeader';
 import WalletName from './WalletName';
 import { useCountdown } from '@/hooks/useNow';
-import { fmtClock, WAITING_TO_LOCK } from '@/lib/clock';
+import { fitFont, fmtClock, fmtDuration, lockLabel, sessionDurationSecs } from '@/lib/clock';
+import StreamLiveBadge from './StreamLiveBadge';
 import { usd } from '@/lib/format';
 import { outcomeOf } from '@/lib/parimutuel';
 import { countdownTone, TONE_TEXT } from '@/lib/tones';
@@ -38,13 +40,18 @@ export default function LiveRipCard({ session }: { session: RipSession }) {
       <SlabHeader session={session} />
       <div className="flex flex-1 flex-col gap-4 p-4">
         <div className="flex items-center justify-between gap-2">
-          {open || waiting ? <LiveBadge /> : <MarketStatusPill status={session.status} />}
+          <span className="inline-flex items-center gap-1.5">
+              {open || waiting ? <LiveBadge /> : <MarketStatusPill status={session.status} />}
+              <StreamLiveBadge id={session.status === 'SETTLED' || session.status === 'VOID' ? null : session.id} />
+            </span>
           {open ? (
             <CountdownRing progress={progress} tone={tone} thickness={8} className="h-12 w-12">
-              <span className={cn('text-sm font-semibold leading-none tabular-nums', TONE_TEXT[tone])}>{fmtClock(secs)}</span>
+              <span className={cn('whitespace-nowrap text-center font-semibold leading-none tabular-nums', TONE_TEXT[tone])} style={{ fontSize: fitFont(fmtClock(secs), 14, 34) }}>
+                {fmtClock(secs)}
+              </span>
             </CountdownRing>
           ) : waiting ? (
-            <span role="status" className="animate-pulse text-right text-[10px] font-bold uppercase leading-tight tracking-[0.1em] text-chase">{WAITING_TO_LOCK}</span>
+            <span role="status" className="animate-pulse text-right text-[10px] font-bold uppercase leading-tight tracking-[0.1em] text-chase">{lockLabel(session)}</span>
           ) : (
             session.status === 'SETTLED' &&
             outcome && (
@@ -66,6 +73,7 @@ export default function LiveRipCard({ session }: { session: RipSession }) {
         </div>
 
         <div className="mt-auto">
+          <OneSidedNote session={session} className="mb-2" />
           {session.status === 'SETTLED' && session.result ? (
             <p className="truncate text-xs text-muted-foreground">
               Pulled {session.result.card.name} · <b className="tabular-nums text-foreground">{usd(session.result.card.value, true)}</b>
@@ -76,7 +84,9 @@ export default function LiveRipCard({ session }: { session: RipSession }) {
             <OddsBar left={session.pools.HIT} right={session.pools.BRICK} compact />
           )}
           <div className="mt-2 flex items-baseline justify-between text-xs tabular-nums">
-            <span className="text-muted-foreground">{session.bettorCount} bettors</span>
+            <span className="text-muted-foreground">
+              {session.bettorCount} bettors · {fmtDuration(sessionDurationSecs(session))} market
+            </span>
             <span>
               <b className="text-sm font-semibold text-foreground">{usd(total)}</b>
               <span className="ml-1 text-muted-foreground">pool</span>

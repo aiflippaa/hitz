@@ -226,6 +226,28 @@ async function apply(sb: SupabaseClient, ev: Ev, sig: string, slot: number) {
   void slot;
 }
 
+const STREAM_MEMO = 'hitz-stream:';
+
+/**
+ * Stream link the creator attached to the create_rip transaction as a Memo instruction ("hitz-stream:<https url>").
+ * The memo rides in the same transaction the creator already signs, so it is bound to their wallet by that signature.
+ */
+function streamFromLogs(logs: string[]): string | null {
+  for (const line of logs) {
+    const m = /^Program log: Memo \(len \d+\): "(.*)"$/.exec(line);
+    if (!m || !m[1].startsWith(STREAM_MEMO)) continue;
+    const raw = m[1].slice(STREAM_MEMO.length);
+    if (raw.length > 500 || raw.includes('\\')) return null;
+    try {
+      const u = new URL(raw);
+      return u.protocol === 'https:' && u.hostname.includes('.') ? u.toString() : null;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
 interface SigInfo { signature: string; slot: number; err: unknown; blockTime: number | null }
 interface RawTx { slot: number; blockTime: number | null; meta: { err: unknown; logMessages?: string[] } | null }
 
@@ -290,6 +312,17 @@ async function run(sb: SupabaseClient, force: boolean) {
           await apply(sb, ev, s.signature, tx.slot);
         }
         events++;
+      }
+      // A new market created with a stream link: store it against the verified creator. Insert-only, so re-indexing
+      // an old transaction can never overwrite a link the creator edited afterwards.
+      const created = evs.find((e) => e.name === 'RipCreated');
+      const streamUrl = created ? streamFromLogs(tx.meta?.logMessages ?? []) : null;
+      if (created && streamUrl) {
+        const { error } = await sb
+          .from('market_streams')
+          .upsert({ rip: created.data.rip, url: streamUrl, creator: created.data.ripper, updated_at: new Date().toISOString() }, { onConflict: 'rip', ignoreDuplicates: true });
+        // The stream link is a nice-to-have: never stall the indexer cursor on it.
+        if (error) console.error('market_streams', error.message);
       }
     }
     processed++;

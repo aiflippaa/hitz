@@ -1,15 +1,23 @@
 import { useWallet } from '@solana/wallet-adapter-react';
 import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import BetFeed from '@/components/BetFeed';
 import DevnetNote from '@/components/DevnetNote';
+import DurationPicker from '@/components/DurationPicker';
+import { fmtDuration } from '@/lib/clock';
+import { playError, playGoLive } from '@/lib/sound';
+import { cleanStreamUrl, rememberStream } from '@/lib/streams';
 import MarketStage from '@/components/MarketStage';
 import OddsBar from '@/components/OddsBar';
+import PackStatLine, { PackStatText } from '@/components/PackStats';
 import PackArt from '@/components/PackArt';
 import RipperPanel from '@/components/RipperPanel';
 import SolflareConnectButton from '@/components/SolflareConnectButton';
 import WalletName from '@/components/WalletName';
+import { Switch } from '@/components/ui/switch';
 import { useHitz } from '@/hooks/useHitz';
+import { useToast } from '@/hooks/use-toast';
+import { AUTO_FALLBACK_CODES, createAutoMarket, fetchAutoInfo, type AutoInfo } from '@/lib/autoMarkets';
 import { actionButtonVariants } from '@/lib/buttonVariants';
 import { HITZ_CONFIG } from '@/lib/config';
 import { usd } from '@/lib/format';
@@ -22,9 +30,14 @@ const DEFAULT_CHASE_MULTIPLE = HITZ_CONFIG.defaultChaseMultiple;
 const defaultThreshold = (price: number) => (price > 0 ? String(Math.round(price * DEFAULT_CHASE_MULTIPLE * 100) / 100) : '');
 
 const RipperDashboard = () => {
-  const { connected, publicKey } = useWallet();
-  const { sessions, goLive } = useHitz();
+  const { connected, publicKey, signMessage } = useWallet();
+  const { sessions, goLive, refresh } = useHitz();
+  const { toast } = useToast();
+  // Auto-rip (Test mode, devnet packs) is the default. Off = rip it yourself, in Test or Real mode.
+  const [auto, setAuto] = useState(true);
+  const [autoInfo, setAutoInfo] = useState<AutoInfo | null>(null);
   const wallet = publicKey?.toBase58();
+  const navigate = useNavigate();
 
   // The pack is a live Collector Crypt machine; its price comes from the API, never typed in.
   const { groups, machines, status: machinesStatus, error: machinesError, reload } = useMachines();
@@ -34,7 +47,8 @@ const RipperDashboard = () => {
   const pack = useMemo(() => buildPack(code ?? '', priceNum), [code, priceNum, machine]);
   const [threshold, setThreshold] = useState('');
   const [edited, setEdited] = useState(false);
-  const [duration, setDuration] = useState<number>(HITZ_CONFIG.defaultTimerSecs);
+  // null while the custom hours/minutes are outside 1 minute to 24 hours.
+  const [duration, setDuration] = useState<number | null>(HITZ_CONFIG.defaultDurationSecs);
 
   const [liveId, setLiveId] = useState<string | null>(null);
   const session = sessions.find((s) => s.id === liveId) ?? null;
@@ -69,18 +83,72 @@ const RipperDashboard = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wanted, machines]);
 
-  const canGoLive = !!machine && thresholdNum >= priceNum;
+  // Optional stream link. Blank is fine; anything typed must be a full https link.
+  const [streamUrl, setStreamUrl] = useState('');
+  const streamInvalid = streamUrl.trim() !== '' && !cleanStreamUrl(streamUrl);
+
+  const canGoLive = !!machine && thresholdNum >= priceNum && duration !== null && !streamInvalid;
+
+  // The link is saved together with the market, inside the one signature going live already needs:
+  // auto-rip signs it into the free create message, a manual market carries it as a memo in the create transaction.
+  const cleanedStream = streamUrl.trim() ? cleanStreamUrl(streamUrl) : null;
 
   const [busy, setBusy] = useState(false);
 
+  // Is the HITZ auto-ripper funded for this price? If not, going live falls back to manual.
+  useEffect(() => {
+    if (!auto || priceNum <= 0) return;
+    let live = true;
+    setAutoInfo(null);
+    void fetchAutoInfo(priceNum).then((i) => live && setAutoInfo(i));
+    return () => {
+      live = false;
+    };
+  }, [auto, priceNum]);
+  const autoUnavailable = auto && autoInfo !== null && (!autoInfo.enabled || !autoInfo.ready);
+
   const onGoLive = async () => {
-    if (!wallet || !canGoLive || busy) return;
+    if (!wallet || !canGoLive || busy || duration === null) return;
     setError(null);
     setBusy(true);
-    const res = await goLive({ pack, chaseMultiple, durationSecs: duration });
+    if (auto) {
+      if (!signMessage) {
+        setBusy(false);
+        playError();
+        setError('This wallet cannot sign messages, which auto-rip needs. Turn auto-rip off to go live manually.');
+        return;
+      }
+      const made = await createAutoMarket({ creator: wallet, packType: pack.id, price: pack.price, chaseThreshold: thresholdNum, durationSecs: duration, streamUrl: cleanedStream, signMessage });
+      if (made.ok) {
+        setBusy(false);
+        if (cleanedStream) {
+          if (made.streamSaved) rememberStream(made.rip, cleanedStream);
+          else toast({ title: 'Market is live. Stream link not saved', description: 'Add it from the market page.', variant: 'destructive' });
+        }
+        await refresh();
+        playGoLive();
+        navigate(`/market/${made.rip}?new=1`);
+        return;
+      }
+      if (!made.code || !AUTO_FALLBACK_CODES.includes(made.code)) {
+        setBusy(false);
+        playError();
+        setError(made.error);
+        return;
+      }
+      // Auto-ripper is low on funds / has no key / no test pack at this price: go live manually and say so.
+      toast({ title: 'Auto-rip unavailable, going live manually', description: `${made.error} You will lock and rip this market yourself.` });
+    }
+    const res = await goLive({ pack, chaseMultiple, durationSecs: duration, streamUrl: cleanedStream });
     setBusy(false);
-    if (res.ok) setLiveId(res.sessionId);
-    else setError(res.error);
+    // One-screen flow: countdown, lock, rip and reveal all happen on the market page.
+    if (res.ok) {
+      playGoLive();
+      navigate(`/market/${res.sessionId}?new=1`);
+    } else {
+      playError();
+      setError(res.error);
+    }
   };
 
   const reset = () => {
@@ -151,6 +219,7 @@ const RipperDashboard = () => {
                         <span className="flex min-w-0 flex-col">
                           <span className="break-words text-balance text-sm font-semibold leading-tight">{m.name}</span>
                           <span className="font-display text-xl tabular-nums leading-none">{usd(m.price, m.price % 1 !== 0)}</span>
+                          <PackStatText packId={m.code} className="mt-1" />
                         </span>
                       </button>
                     ))}
@@ -159,6 +228,7 @@ const RipperDashboard = () => {
               ))}
             </div>
           )}
+          {machine && <PackStatLine packId={machine.code} packName={machine.name} packPrice={machine.price} className="-mt-2 self-start" />}
           <p className="text-xs text-muted-foreground">
             After you lock, you buy and open this pack right here in HITZ (Test mode on devnet, or Real mode on mainnet). The market settles on that exact pack; if its type or price differs, every bet is refunded.
           </p>
@@ -198,28 +268,63 @@ const RipperDashboard = () => {
 
         <section className="hitz-card p-4">
           <h2 className="kicker">3 · Betting timer</h2>
-          <p className="mt-1 text-xs text-muted-foreground">Lock &amp; rip any time before it ends. If it hits 0:00 first, bets stay open until you lock.</p>
-          <div role="radiogroup" aria-label="Betting timer" className="mt-3 grid grid-cols-3 gap-2">
-            {HITZ_CONFIG.timerOptions.map((s) => (
-              <button
-                key={s}
-                type="button"
-                role="radio"
-                aria-checked={duration === s}
-                onClick={() => setDuration(s)}
-                className={cn(
-                  'min-h-[48px] rounded-2xl border-2 font-display text-xl uppercase tracking-wide transition-colors duration-200 ease-hitz',
-                  duration === s ? 'border-hit bg-hit/[0.1] text-hit' : 'border-hairline bg-surface-sunken text-muted-foreground hover:text-foreground',
-                )}
-              >
-                {s / 60} MIN
-              </button>
-            ))}
+          <p className="mt-1 text-xs text-muted-foreground">
+            From 1 minute to 24 hours. {auto ? 'Auto-rip locks and rips the moment it ends, even if nobody has the site open.' : 'Lock & rip any time before it ends. If it hits 0:00 first, bets stay open until you lock.'}
+          </p>
+          <DurationPicker className="mt-3" value={duration} onChange={setDuration} />
+        </section>
+
+        <section className="hitz-card p-4">
+          <h2 className="kicker">Streaming this rip? (optional)</h2>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Paste your stream link: X, Twitch, YouTube, Kick, TikTok or any https link. Your market gets a red LIVE badge, and Twitch, YouTube and Kick play right on the market page. It is saved with the market, so there is no extra signature.
+          </p>
+          <input
+            type="url"
+            inputMode="url"
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
+            placeholder="https://twitch.tv/yourname"
+            value={streamUrl}
+            onChange={(e) => setStreamUrl(e.target.value)}
+            aria-label="Stream link"
+            aria-invalid={streamInvalid}
+            // 16px keeps iOS Safari from zooming on focus.
+            className={cn(
+              'mt-3 w-full rounded-2xl border bg-surface-sunken px-4 py-3 text-base outline-none focus:border-hit/60',
+              streamInvalid ? 'border-brick/60' : 'border-hairline',
+            )}
+          />
+          {streamInvalid && (
+            <p role="alert" className="mt-2 text-sm font-semibold text-brick">
+              That isn&apos;t a full https link. Example: https://twitch.tv/yourname
+            </p>
+          )}
+        </section>
+
+        <section className={cn('hitz-card flex items-start gap-3 p-4', auto && 'border-hit/40')}>
+          <div className="min-w-0 flex-1">
+            <h2 className="kicker">4 · Auto-rip {auto ? 'on' : 'off'}</h2>
+            <p className="mt-1 text-sm">
+              {auto ? 'AUTO-RIP ON — this pack opens automatically when the timer ends.' : 'Manual: you lock and rip this market yourself (Test or Real mode).'}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {auto
+                ? 'Test packs on devnet. HITZ’s auto-ripper locks, buys and opens for you, and the card is credited to your wallet. No signature to go live except one free message. Every market rips on schedule — no one can back out.'
+                : 'Real mode (mainnet packs) is always manual.'}
+            </p>
+            {autoUnavailable && (
+              <p role="status" className="mt-2 rounded-xl border border-chase/40 bg-chase/[0.08] p-2 text-xs">
+                The auto-ripper can’t cover this pack right now{autoInfo && !autoInfo.enabled ? ' (not set up)' : ' (low on devnet SOL or USDC-Dev)'}. Going live will fall back to manual.
+              </p>
+            )}
           </div>
+          <Switch checked={auto} onCheckedChange={setAuto} aria-label="Auto-rip" />
         </section>
 
         <button type="button" onClick={() => void onGoLive()} disabled={!canGoLive || busy} className={actionButtonVariants({ tone: 'hit', size: 'xl', block: true })}>
-          {busy ? 'Confirm in Solflare…' : `GO LIVE · ${duration / 60} MIN`}
+          {busy ? (auto ? 'Sign the free message…' : 'Confirm in Solflare…') : `GO LIVE${auto && !autoUnavailable ? ' · AUTO-RIP' : ''} · ${duration === null ? 'SET TIMER' : fmtDuration(duration).toUpperCase()}`}
         </button>
         <p className="-mt-3 text-center text-xs text-muted-foreground">
           {priceNum > 0 && thresholdNum < priceNum

@@ -1,13 +1,24 @@
+import { fmtClock } from './clock';
+
 const usd0 = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
 const usd2 = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-export const usd = (n: number, cents = false) => (cents ? usd2 : usd0).format(n);
+/** Never throws: numeric strings from the database are accepted, anything else counts as 0. */
+const num = (n: unknown): number => {
+  const v = Number(n);
+  return Number.isFinite(v) ? v : 0;
+};
 
-export const amount = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+export const usd = (n: number, cents = false) => (cents ? usd2 : usd0).format(num(n));
+
+export const amount = (n: number) => num(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 
 export const mult = (x: number) => (x > 0 ? `${x.toFixed(2)}x` : '—');
 
-export const shortAddr = (a: string, n = 4) => (a.length > n * 2 ? `${a.slice(0, n)}…${a.slice(-n)}` : a);
+export const shortAddr = (a: string, n = 4) => {
+  const s = a ?? '';
+  return s.length > n * 2 ? `${s.slice(0, n)}…${s.slice(-n)}` : s;
+};
 
 export const fmtSlot = (s: number) => s.toLocaleString('en-US');
 
@@ -30,10 +41,7 @@ export const timeAgo = (ts: number, now: number) => {
   return `${Math.floor(m / 60)}h ago`;
 };
 
-export const mmss = (ms: number) => {
-  const total = Math.max(0, Math.ceil(ms / 1000));
-  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
-};
+export const mmss = (ms: number) => fmtClock(Math.max(0, Math.ceil(ms / 1000)));
 
 const B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 export const randomBase58 = (len: number) =>

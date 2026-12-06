@@ -46,6 +46,12 @@ export function currentHitzUrl(): string {
   return url.toString();
 }
 
+/** The current page as a plain hitz.rip link (no connect flag): what the desktop QR code opens on a phone. */
+export function currentPhoneUrl(): string {
+  const path = typeof window !== 'undefined' ? `${window.location.pathname}${window.location.search}${window.location.hash}` : '/';
+  return new URL(path, SITE_URL).toString();
+}
+
 /** Solflare universal link that opens a URL in the Solflare in-app browser. */
 export const solflareBrowseLink = (url = currentHitzUrl()) =>
   `https://solflare.com/ul/v1/browse/${encodeURIComponent(url)}?ref=${encodeURIComponent(SITE_URL)}`;

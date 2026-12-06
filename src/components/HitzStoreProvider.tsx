@@ -20,12 +20,14 @@ import { useMachines } from '@/hooks/useMachines';
 import { HITZ_CONFIG } from '@/lib/config';
 import { shortAddr } from '@/lib/format';
 import { HitzStoreContext, type ClaimResult, type HitzStore } from '@/lib/hitzStoreContext';
+import { listAutoMarkets, type AutoMarket } from '@/lib/autoMarkets';
 import { buildPositions, isClaimable } from '@/lib/positions';
 import { syncIndexer, syncResolver } from '@/lib/serverSync';
 import { sessionFromChain, statsFromConfig } from '@/lib/sessions';
 import { fetchSettledRips, type SettledRipRow } from '@/lib/social';
 import { supabase } from '@/lib/supabase';
 import { fetchTimers, setMarketTimer } from '@/lib/timers';
+import { rememberStream, streamMemoIx } from '@/lib/streams';
 import type { Bet, BetEvent, RipSession, Side } from '@/lib/types';
 
 /** Indexed bet row (public read-only table written by hitz-indexer). */
@@ -62,6 +64,7 @@ export default function HitzStoreProvider({ children }: { children: ReactNode })
   const [balance, setBalance] = useState(0);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [timers, setTimers] = useState<Map<string, number>>(new Map());
+  const [autos, setAutos] = useState<Map<string, AutoMarket>>(new Map());
   const timerAsks = useRef<Map<string, number>>(new Map());
   const [now, setNow] = useState(() => Date.now());
   const [revealUntil, setRevealUntil] = useState<Record<string, number>>({});
@@ -100,7 +103,7 @@ export default function HitzStoreProvider({ children }: { children: ReactNode })
       if (Object.keys(fresh).length) setRevealUntil((prev) => ({ ...prev, ...fresh }));
 
       const resolved = s.rips.filter((r) => r.status === 'Resolved' && !r.refundMode).map((r) => r.address);
-      const [rec, feed, rips] = await Promise.all([
+      const [rec, feed, rips, autoList] = await Promise.all([
         fetchSettledRips(resolved).catch(() => null),
         supabase
           .from('bets')
@@ -108,7 +111,9 @@ export default function HitzStoreProvider({ children }: { children: ReactNode })
           .order('placed_at', { ascending: false })
           .limit(1000),
         supabase.from('rips').select('rip,lock_sig').not('lock_sig', 'is', null),
+        listAutoMarkets().catch(() => null),
       ]);
+      if (autoList) setAutos(autoList);
       if (rec) setSettled(rec);
       if (!feed.error) setFeedRows((feed.data ?? []) as IndexedBet[]);
       if (!rips.error) setLockSigs(new Map((rips.data ?? []).map((r: { rip: string; lock_sig: string }) => [r.rip, r.lock_sig])));
@@ -192,8 +197,12 @@ export default function HitzStoreProvider({ children }: { children: ReactNode })
   // ───────── Derived ─────────
   const sessions = useMemo<RipSession[]>(() => {
     if (!snap) return [];
+    // Auto markets count for the human creator, not the server wallet that signs them.
     const ripsBy = new Map<string, number>();
-    snap.rips.forEach((r) => ripsBy.set(r.ripper, (ripsBy.get(r.ripper) ?? 0) + 1));
+    snap.rips.forEach((r) => {
+      const who = autos.get(r.address)?.creator ?? r.ripper;
+      ripsBy.set(who, (ripsBy.get(who) ?? 0) + 1);
+    });
     const feedBy = new Map<string, IndexedBet[]>();
     feedRows.forEach((f) => feedBy.set(f.rip, [...(feedBy.get(f.rip) ?? []), f]));
     const betsBy = new Map<string, Set<string>>();
@@ -239,18 +248,26 @@ export default function HitzStoreProvider({ children }: { children: ReactNode })
           rip,
           hit: snap.markets.get(rip.hitBrickMarket),
           chase: snap.markets.get(rip.chaseMarket),
-          ripper: { address: rip.ripper, handle: shortAddr(rip.ripper, 4), rips: ripsBy.get(rip.ripper) ?? 0 },
+          ripper: (() => {
+            const who = autos.get(rip.address)?.creator ?? rip.ripper;
+            return { address: who, handle: shortAddr(who, 4), rips: ripsBy.get(who) ?? 0 };
+          })(),
+          auto: (() => {
+            const a = autos.get(rip.address);
+            return a ? { creator: a.creator, autoRipper: a.auto_ripper, step: a.step, error: a.error, lockSig: a.lock_sig, purchaseSig: a.purchase_sig } : undefined;
+          })(),
           bettorCount: betsBy.get(rip.address)?.size ?? 0,
           feed,
           settled: settled.get(rip.address),
           lockTx: lockSigs.get(rip.address),
           me,
           revealUntil: revealUntil[rip.address],
-          durationSecs: timers.get(rip.address),
+          // The auto-market row also stores the duration, so a failed timer lookup never shrinks a long market to 3 minutes.
+          durationSecs: timers.get(rip.address) ?? autos.get(rip.address)?.duration_secs,
           now,
         });
       });
-  }, [snap, feedRows, settled, lockSigs, me, revealUntil, now, machines, timers]);
+  }, [snap, feedRows, settled, lockSigs, me, revealUntil, now, machines, timers, autos]);
 
   const bets = useMemo<Bet[]>(() => {
     if (!snap || !me) return [];
@@ -320,7 +337,12 @@ export default function HitzStoreProvider({ children }: { children: ReactNode })
       if (!s) return { ok: false, error: 'Connect Solflare first.' };
       const session = sessions.find((x) => x.id === sessionId);
       if (!session || session.status !== 'OPEN') return { ok: false, error: 'Betting is closed for this rip.' };
-      if (session.isMine) return { ok: false, error: "You're the ripper on this one. Ripper wallets can't bet on their own market." };
+      if (session.betBlocked || session.isMine) {
+        return {
+          ok: false,
+          error: session.auto ? "You created this market (or it's the auto-ripper wallet), so you can't bet on it." : "You're the ripper on this one. Ripper wallets can't bet on their own market.",
+        };
+      }
       if (!(amt > 0)) return { ok: false, error: 'Enter an amount above zero.' };
       if (amt > balance) return { ok: false, error: 'Not enough test USDC. Use the faucet first.' };
       try {
@@ -337,7 +359,7 @@ export default function HitzStoreProvider({ children }: { children: ReactNode })
   );
 
   const goLive = useCallback<HitzStore['goLive']>(
-    async ({ pack, chaseMultiple, durationSecs }) => {
+    async ({ pack, chaseMultiple, durationSecs, streamUrl }) => {
       const s = signer();
       if (!s) return { ok: false, error: 'Connect Solflare first.' };
       try {
@@ -346,7 +368,9 @@ export default function HitzStoreProvider({ children }: { children: ReactNode })
           packPrice: pack.price,
           chaseThreshold: Math.round(pack.price * chaseMultiple * 100) / 100,
         });
-        const { signature } = await sendIxs(connection, s, [ix]);
+        // The stream link rides in this same transaction as a memo: one signature. hitz-indexer stores it for this wallet.
+        const { signature } = await sendIxs(connection, s, streamUrl ? [ix, streamMemoIx(s.publicKey, streamUrl)] : [ix]);
+        if (streamUrl) rememberStream(rip, streamUrl);
         // Store the chosen timer; if this fails the market falls back to the default timer.
         setTimers((prev) => new Map(prev).set(rip, durationSecs));
         await setMarketTimer(rip, durationSecs).catch(() => undefined);

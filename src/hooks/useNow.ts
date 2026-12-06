@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
+import { serverNow } from '@/lib/clock';
 
-/** Re-renders on an interval and returns the current timestamp. */
+/** Re-renders on an interval and returns the current timestamp on the server's clock (not the device clock). */
 export function useNow(intervalMs = 250) {
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(() => serverNow());
   useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), intervalMs);
+    const id = setInterval(() => setNow(serverNow()), intervalMs);
     return () => clearInterval(id);
   }, [intervalMs]);
   return now;

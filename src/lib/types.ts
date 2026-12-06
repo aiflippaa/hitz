@@ -127,6 +127,20 @@ export interface RipSession {
   voidReason?: string;
   /** OPEN but never locked, 10 minutes after the timer ended. Hidden from Live Now; no new bets in the UI. */
   stale?: boolean;
+  /** Auto-rip market: the HITZ auto-ripper is the onchain ripper; `ripper` above is the human creator. */
+  auto?: AutoMeta;
+  /** The connected wallet may not bet here (the creator, the auto-ripper wallet or the onchain ripper). */
+  betBlocked?: boolean;
+}
+
+export interface AutoMeta {
+  creator: string;
+  autoRipper: string;
+  /** open, locking, locked, buying, bought, opening, opened, settled, or failed. */
+  step: string;
+  error?: string | null;
+  lockSig?: string | null;
+  purchaseSig?: string | null;
 }
 
 export interface Bet {

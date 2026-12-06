@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { Check } from 'lucide-react';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import ActionButton from './ActionButton';
 import CardArt from './CardArt';
@@ -11,8 +11,11 @@ import { useHitz } from '@/hooks/useHitz';
 import { useToast } from '@/hooks/use-toast';
 import { actionButtonVariants } from '@/lib/buttonVariants';
 import { usd } from '@/lib/format';
+import { failureToast } from '@/lib/failure';
 import { buildPositions, summarize } from '@/lib/positions';
-import { playCash } from '@/lib/sound';
+import { marketOf, refundWhy } from '@/lib/parimutuel';
+import { playClaim, playLose, playWin } from '@/lib/sound';
+import ShareMenu from './ShareMenu';
 import type { RipSession } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -47,16 +50,27 @@ export default function PersonalResult({ session, ready }: { session: RipSession
 
   const result = session.result;
   const settled = session.status === 'SETTLED' && !!result;
-  if (!ready || (!settled && !refunds.length)) return null;
-
+  const visible = ready && (settled || refunds.length > 0);
   const done = Math.abs(shown - target) < 0.005;
+
+  // Win / loss screen sound once, when the number finishes counting up.
+  const sounded = useRef(false);
+  useEffect(() => {
+    if (!visible || !done || sounded.current) return;
+    if (kind === 'won') playWin();
+    else if (kind === 'lost') playLose();
+    else return;
+    sounded.current = true;
+  }, [visible, done, kind]);
+
+  if (!visible) return null;
   const claim = () =>
     void claimSession(session.id).then((res) => {
       if (res.ok) {
-        playCash();
+        playClaim();
         toast({ title: `Claimed ${usd(res.amount, true)}`, description: 'Sent to your test USDC balance.' });
       } else {
-        toast({ title: 'Claim failed', description: res.error, variant: 'destructive' });
+        toast(failureToast('Claim', res.error, 'Your payout is safe onchain. Tap Claim to try again.'));
       }
     });
 
@@ -84,6 +98,11 @@ export default function PersonalResult({ session, ready }: { session: RipSession
       )}
       {kind === 'lost' && <p className="font-display text-6xl uppercase leading-none tabular-nums text-brick">You lost -{usd(shown, true)}</p>}
       {kind === 'refunded' && <p className="font-display text-6xl uppercase leading-none tabular-nums">Refunded {usd(shown, true)}</p>}
+      {kind === 'refunded' && refunds[0] && (
+        <p className="-mt-2 text-sm text-muted-foreground">
+          Refunded — {refundWhy(session, marketOf(refunds[0].bet.side))}. Your stake comes back in full.
+        </p>
+      )}
       {kind === 'none' && result && (
         <div className="flex justify-center gap-2">
           <ResultTag kind={result.hit ? 'hit' : 'brick'} holo={result.hit} size="xl">
@@ -147,6 +166,7 @@ export default function PersonalResult({ session, ready }: { session: RipSession
         </>
       )}
       {done && kind === 'won' && net > 0 && <ShareWin session={session} profit={net} />}
+      {done && <ShareMenu session={session} className="w-full" />}
     </motion.section>
   );
 }

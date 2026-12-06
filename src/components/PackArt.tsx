@@ -10,6 +10,9 @@ const SIZES = {
   lg: 'h-44 w-32 text-sm',
 } as const;
 
+/** Intrinsic pixel size per tier, so the browser reserves the space before the image loads. */
+const PX = { sm: { w: 54, h: 72 }, md: { w: 96, h: 128 }, lg: { w: 128, h: 176 } } as const;
+
 /**
  * Official Collector Crypt pack art from /api/machines. Small sizes prefer the thumbnail, larger sizes the
  * transparent render. If an API image fails to load, /public/packs/<packType>.png is tried; if that also
@@ -36,6 +39,8 @@ export default function PackArt({ pack, size = 'md', className }: { pack: Pack; 
           key={src}
           src={src}
           alt={`${pack.name} pack`}
+          width={PX[size].w}
+          height={PX[size].h}
           loading="lazy"
           decoding="async"
           onError={() => setAttempt((n) => n + 1)}

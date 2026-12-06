@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, ChevronDown, Copy, ExternalLink, Loader2, LogOut, RotateCw, Wallet } from 'lucide-react';
 import {
   DropdownMenu,
@@ -8,13 +9,17 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import WalletName from './WalletName';
+import QrCode from './QrCode';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useHitz } from '@/hooks/useHitz';
 import { useHitzWallet } from '@/hooks/useHitzWallet';
 import { useUsdcDevBalance } from '@/hooks/useUsdcDevBalance';
 import { useToast } from '@/hooks/use-toast';
 import { actionButtonVariants } from '@/lib/buttonVariants';
 import { amount } from '@/lib/format';
-import { SOLFLARE_HOME } from '@/lib/walletEnv';
+import { playConnect } from '@/lib/sound';
+import { copyText } from '@/lib/share';
+import { currentPhoneUrl, SOLFLARE_DOWNLOAD, solflareBrowseLink } from '@/lib/walletEnv';
 import { cn } from '@/lib/utils';
 
 interface Props {
@@ -32,12 +37,51 @@ export default function SolflareConnectButton({ size = 'sm', block = false, clas
   const devBalance = useUsdcDevBalance(address ?? undefined);
   const { toast } = useToast();
   const icon = size === 'lg' ? 'h-5 w-5' : 'h-4 w-4';
+  const [installOpen, setInstallOpen] = useState(false);
+
+  // Chime once when a wallet goes from not connected to connected. Not on a page load that restores an old session:
+  // that happens before the first tap, and the sound layer ignores everything until then.
+  const prevAddress = useRef<string | null | undefined>(address);
+  useEffect(() => {
+    if (!prevAddress.current && address) playConnect();
+    prevAddress.current = address;
+  }, [address]);
 
   if (status === 'unavailable') {
+    // Desktop without the extension: install it, or carry on from a phone via QR code. Never a dead end.
     return (
-      <a href={SOLFLARE_HOME} target="_blank" rel="noreferrer" className={cn(actionButtonVariants({ tone: 'primary', size, block }), className)}>
-        <Wallet className={icon} strokeWidth={2.5} /> Get Solflare
-      </a>
+      <>
+        <button type="button" onClick={() => setInstallOpen(true)} className={cn(actionButtonVariants({ tone: 'primary', size, block }), className)}>
+          <Wallet className={icon} strokeWidth={2.5} /> Install Solflare
+        </button>
+        <Dialog open={installOpen} onOpenChange={setInstallOpen}>
+          <DialogContent className="max-h-[92dvh] w-[calc(100vw-1.5rem)] max-w-md overflow-y-auto rounded-3xl border-hairline bg-surface p-5">
+            <DialogHeader className="text-left">
+              <DialogTitle className="font-display text-2xl uppercase">Connect Solflare</DialogTitle>
+              <DialogDescription className="text-sm text-muted-foreground">
+                HITZ works with the Solflare wallet. Install the browser extension, then reload this page. Or use your phone.
+              </DialogDescription>
+            </DialogHeader>
+            <a href={SOLFLARE_DOWNLOAD} target="_blank" rel="noreferrer" className={actionButtonVariants({ tone: 'hit', size: 'md', block: true })}>
+              <ExternalLink className="h-4 w-4" /> Install the extension
+            </a>
+            <div className="flex items-center gap-4 rounded-2xl border border-hairline bg-surface-sunken p-4">
+              <QrCode value={currentPhoneUrl()} size={132} className="shrink-0" />
+              <p className="min-w-0 text-xs text-muted-foreground">
+                <span className="block text-sm font-semibold text-foreground">Open hitz.rip on your phone</span>
+                Scan with your camera. On iPhone or Android you can then connect with the Solflare app.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void copyText(currentPhoneUrl()).then((ok) => toast(ok ? { title: 'Link copied' } : { title: 'Copy failed', variant: 'destructive' }))}
+              className={actionButtonVariants({ tone: 'ghost', size: 'md', block: true })}
+            >
+              <Copy className="h-4 w-4" /> Copy link
+            </button>
+          </DialogContent>
+        </Dialog>
+      </>
     );
   }
 
@@ -66,12 +110,21 @@ export default function SolflareConnectButton({ size = 'sm', block = false, clas
             {status === 'error' && env === 'desktop' ? (
               <>
                 {' '}
-                <a href={SOLFLARE_HOME} target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-4">
-                  Get Solflare
+                <a href={SOLFLARE_DOWNLOAD} target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-4">
+                  Install Solflare
                 </a>
               </>
             ) : null}
           </p>
+        )}
+        {/* Android: signing normally opens the Solflare app through Mobile Wallet Adapter. This is the way out when it doesn't. */}
+        {env === 'android' && (
+          <a
+            href={solflareBrowseLink()}
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-muted-foreground underline underline-offset-4 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <ExternalLink className="h-3.5 w-3.5" /> Open in Solflare
+          </a>
         )}
       </div>
     );
@@ -85,7 +138,7 @@ export default function SolflareConnectButton({ size = 'sm', block = false, clas
         <button
           type="button"
           className={cn(
-            'inline-flex h-10 min-w-0 items-center gap-1.5 rounded-full border bg-surface-raised px-2.5 text-sm font-semibold tabular-nums transition-colors duration-200 ease-hitz hover:border-foreground/30 min-[400px]:gap-2 min-[400px]:px-3',
+            'inline-flex h-11 min-w-0 items-center gap-1.5 rounded-full border bg-surface-raised px-2.5 text-sm font-semibold tabular-nums transition-colors duration-200 ease-hitz hover:border-foreground/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring min-[400px]:gap-2 min-[400px]:px-3',
             wrong ? 'border-brick/60' : 'border-hairline',
             className,
           )}
@@ -116,10 +169,7 @@ export default function SolflareConnectButton({ size = 'sm', block = false, clas
         <DropdownMenuItem
           className="rounded-xl"
           onSelect={() => {
-            navigator.clipboard.writeText(address).then(
-              () => toast({ title: 'Address copied' }),
-              () => toast({ title: 'Copy failed', variant: 'destructive' }),
-            );
+            void copyText(address).then((ok) => toast(ok ? { title: 'Address copied' } : { title: 'Copy failed', description: address, variant: 'destructive' }));
           }}
         >
           <Copy className="mr-2 h-4 w-4" /> Copy address

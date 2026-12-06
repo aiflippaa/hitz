@@ -1,15 +1,16 @@
-import { Copy, ExternalLink, MonitorPlay, Share2 } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import DevnetNote from '@/components/DevnetNote';
 import InAppRip from '@/components/InAppRip';
 import QrCode from '@/components/QrCode';
+import ShareMenu from '@/components/ShareMenu';
 import ResultTag from '@/components/ResultTag';
 import { useHitz } from '@/hooks/useHitz';
 import { useNow } from '@/hooks/useNow';
-import { useToast } from '@/hooks/use-toast';
 import { setLocking, useIsLocking } from '@/lib/autoLock';
 import { actionButtonVariants } from '@/lib/buttonVariants';
+import { marketLink } from '@/lib/share';
 import { usd } from '@/lib/format';
 import type { RipSession } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -20,13 +21,12 @@ import { cn } from '@/lib/utils';
  */
 export default function RipperPanel({ session, onReset }: { session: RipSession; onReset?: () => void }) {
   const { lockRip } = useHitz();
-  const { toast } = useToast();
   const now = useNow(500);
   const locking = useIsLocking(session.id);
   const [error, setError] = useState<string | null>(null);
 
-  const marketUrl = useMemo(() => `${window.location.origin}/market/${session.id}`, [session.id]);
-  const overlayUrl = useMemo(() => `${window.location.origin}/overlay/${session.id}`, [session.id]);
+  // hitz.rip/m/<id> unfurls with a per-market preview in X, iMessage and Discord.
+  const marketUrl = useMemo(() => marketLink(session.id), [session.id]);
   const countdownDone = now >= session.closesAt;
   const realSig = session.result?.ripTx ?? null;
 
@@ -37,28 +37,6 @@ export default function RipperPanel({ session, onReset }: { session: RipSession;
     const res = await lockRip(session.id);
     setLocking(session.id, false);
     if (!res.ok) setError(res.error);
-  };
-
-  const copy = async (text: string, what: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      toast({ title: `${what} copied` });
-    } catch {
-      toast({ title: 'Copy failed', description: text, variant: 'destructive' });
-    }
-  };
-
-  const share = async () => {
-    const text = `Bet on my ${session.pack.name} rip on HITZ`;
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: 'HITZ', text, url: marketUrl });
-        return;
-      } catch (e) {
-        if (e instanceof DOMException && e.name === 'AbortError') return;
-      }
-    }
-    void copy(marketUrl, 'Market link');
   };
 
   const { status } = session;
@@ -148,17 +126,7 @@ export default function RipperPanel({ session, onReset }: { session: RipSession;
           <div className="flex w-full min-w-0 flex-1 flex-col gap-2">
             <p className="kicker">Share the market</p>
             <p className="truncate rounded-xl bg-surface-sunken px-3 py-2.5 font-mono text-xs">{marketUrl}</p>
-            <div className="grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => void copy(marketUrl, 'Market link')} className={actionButtonVariants({ tone: 'ghost', size: 'sm' })}>
-                <Copy className="h-4 w-4" /> Copy
-              </button>
-              <button type="button" onClick={() => void share()} className={actionButtonVariants({ tone: 'ghost', size: 'sm' })}>
-                <Share2 className="h-4 w-4" /> Share
-              </button>
-            </div>
-            <button type="button" onClick={() => void copy(`${overlayUrl}?layout=horizontal`, 'Overlay URL')} className={actionButtonVariants({ tone: 'ghost', size: 'sm' })}>
-              <MonitorPlay className="h-4 w-4" /> OBS link
-            </button>
+            <ShareMenu session={session} tone="hit" label="Share, post or copy overlay link" />
           </div>
         </section>
       )}

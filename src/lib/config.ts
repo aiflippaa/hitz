@@ -1,8 +1,13 @@
 /** HITZ protocol parameters. The program enforces payouts and the refund timeout; the betting window is UI-only. */
 export const HITZ_CONFIG = {
-  /** Timer choices on GO LIVE, in seconds. UI countdown only; the program accepts bets until LOCK. */
-  timerOptions: [60, 180, 300] as const,
-  /** Timer used when a market has no stored choice (3 MIN). */
+  /** Preset timer chips on GO LIVE, in seconds. The program has no betting timer (it accepts bets until LOCK), so these are off-chain only. */
+  timerOptions: [60, 300, 900, 3600, 21600, 86400] as const,
+  /** Shortest and longest market the app and edge functions accept. */
+  minDurationSecs: 60,
+  maxDurationSecs: 86400,
+  /** Pre-selected on GO LIVE (5m). */
+  defaultDurationSecs: 300,
+  /** Timer assumed for old markets that have no stored choice (3 MIN). */
   defaultTimerSecs: 180,
   /** No rip this long after LOCK → refund mode (REFUND_TIMEOUT in the program). */
   voidTimeoutSecs: 900,

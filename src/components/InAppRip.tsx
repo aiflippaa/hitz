@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import { ExternalLink, Loader2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import RipDebug from './RipDebug';
 import SlabReveal from './SlabReveal';
 import { useTestPack } from '@/hooks/useTestPack';
@@ -206,10 +207,8 @@ export default function InAppRip({ session, watchMsg }: { session: RipSession; w
             {[pack.rarity, pack.card_grade, pack.insured_value != null && `Insured ${usd(pack.insured_value)}`].filter(Boolean).join(' · ')}
           </p>
         </div>
-        <p className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
-          <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
-          {watchMsg ?? 'Settling from chain: the buyback value decides HIT or BRICK.'}
-        </p>
+        {/* Settlement steps (Card detected → Reading value → Settling onchain → Settled) live in the stage above. */}
+        <p className="text-xs text-muted-foreground">{watchMsg ?? 'Pack opened. Watch the steps above while the market settles onchain.'}</p>
       </section>
     );
   }
@@ -345,9 +344,17 @@ export default function InAppRip({ session, watchMsg }: { session: RipSession; w
         </p>
       )}
       {error && (
-        <p role="alert" className="mt-3 rounded-2xl border border-brick/40 bg-brick/[0.08] p-3 text-sm text-brick">
-          {error}
-        </p>
+        <div role="alert" className="mt-3 rounded-2xl border border-brick/40 bg-brick/[0.08] p-3 text-sm text-brick">
+          <p>{error}</p>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <button type="button" onClick={() => void rip()} className={actionButtonVariants({ tone: 'ghost', size: 'sm' })}>
+              Try again
+            </button>
+            <Link to="/funds" className={actionButtonVariants({ tone: 'ghost', size: 'sm' })}>
+              Get test funds
+            </Link>
+          </div>
+        </div>
       )}
       {debug != null && <RipDebug debug={debug} />}
 

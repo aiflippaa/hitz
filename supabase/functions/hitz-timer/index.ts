@@ -1,12 +1,14 @@
 // Betting timer per market (UI countdown only; the onchain program accepts bets until the ripper locks).
-//   set { rip, durationSecs } -> stores 60 / 180 / 300 once, only for a real, still-OPEN rip created in the last 10 minutes.
+//   set { rip, durationSecs } -> stores a whole number of seconds from 1 minute to 24 hours, once, only for a real, still-OPEN rip created in the last 10 minutes.
 //   get { rips: string[] }    -> { timers: { [rip]: durationSecs } }
 import { createClient } from 'npm:@supabase/supabase-js@2.57.4';
 import bs58 from 'npm:bs58@5.0.0';
 
 const PROGRAM_ID = 'Bg9ft6e39EqEZ8xz1fizuUZx8tFdm7UDtrTKc7YDUVGa';
 const DEVNET_RPC = Deno.env.get('HELIUS_RPC_DEVNET') ?? '';
-const ALLOWED = [60, 180, 300];
+const MIN_DURATION = 60;
+const MAX_DURATION = 24 * 60 * 60;
+const validDuration = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= MIN_DURATION && n <= MAX_DURATION;
 const SET_WINDOW_SEC = 10 * 60;
 
 const cors = {
@@ -67,7 +69,7 @@ Deno.serve(async (req) => {
 
     if (p.action === 'set') {
       const { rip, durationSecs } = p;
-      if (!isPubkey(rip) || typeof durationSecs !== 'number' || !ALLOWED.includes(durationSecs)) return json({ ok: false, error: 'Bad rip or duration.' }, 400);
+      if (!isPubkey(rip) || !validDuration(durationSecs)) return json({ ok: false, error: 'Bad rip, or a duration outside 1 minute to 24 hours.' }, 400);
       const createdAt = await openRipCreatedAt(rip);
       if (createdAt == null) return json({ ok: false, error: 'Rip not found or no longer open.' }, 409);
       if (Date.now() / 1000 - createdAt > SET_WINDOW_SEC) return json({ ok: false, error: 'Too late to set a timer for this rip.' }, 409);

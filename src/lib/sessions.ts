@@ -8,7 +8,7 @@ import { accentPokemon, usd } from './format';
 import { getMachine, humanizeCode } from './machines';
 import type { ConfigAccount, MarketAccount, RipAccount } from './chain';
 import type { SettledRipRow } from './social';
-import type { BetEvent, LobbyStats, Pack, Ripper, RipResult, RipSession } from './types';
+import type { AutoMeta, BetEvent, LobbyStats, Pack, Ripper, RipResult, RipSession } from './types';
 
 /**
  * A pack is a Collector Crypt packType ("pokemon_50"), stored onchain as the rip's pack_name, plus the price.
@@ -88,6 +88,8 @@ export function sessionFromChain(o: {
   revealUntil?: number;
   /** Betting timer chosen at GO LIVE, in seconds (stored off-chain; the program has no timer). */
   durationSecs?: number;
+  /** Set for auto-rip markets (off-chain record). */
+  auto?: AutoMeta;
   now: number;
 }): RipSession {
   const { rip } = o;
@@ -120,7 +122,10 @@ export function sessionFromChain(o: {
     },
     bettorCount: o.bettorCount,
     feed: o.feed,
-    isMine: !!o.me && o.me === rip.ripper,
+    // On auto markets the onchain ripper is the server wallet: nobody locks or rips from the browser.
+    isMine: !o.auto && !!o.me && o.me === rip.ripper,
+    auto: o.auto,
+    betBlocked: !!o.me && (o.me === rip.ripper || o.me === o.auto?.creator || o.me === o.auto?.autoRipper),
     result: resolved && !rip.refundMode ? resultFromChain(rip, o.settled) : undefined,
     voidReason: rip.refundMode ? VOID_REASON : undefined,
     // Never locked 10 minutes after the timer ended: the ripper abandoned it.

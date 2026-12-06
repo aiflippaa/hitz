@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import PackArt from './PackArt';
 import SideChip from './SideChip';
+import WalletName from './WalletName';
 import { usd } from '@/lib/format';
 import type { Position } from '@/lib/positions';
 import { cn } from '@/lib/utils';
@@ -25,7 +26,7 @@ export default function PositionRow({ position }: { position: Position }) {
           <span className="line-clamp-2 break-words text-sm font-semibold leading-tight">{session.pack.name}</span>
         </div>
         <div className="mt-1 text-xs tabular-nums text-muted-foreground">
-          Staked {usd(bet.amount, true)} · @{session.ripper.handle}
+          Staked {usd(bet.amount, true)} · <WalletName address={session.ripper.address} streak={false} className="inline-flex max-w-[9rem] align-bottom" />
         </div>
       </div>
       <div className="text-right">

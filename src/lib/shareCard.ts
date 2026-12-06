@@ -1,3 +1,5 @@
+import { REACTION_LABEL, topReactions, type ReactionCounts } from './reactions';
+
 export const SHARE_W = 1200;
 export const SHARE_H = 675;
 
@@ -12,15 +14,17 @@ export interface ShareCardInput {
   profit: number;
   ripper: string;
   packName: string;
+  /** Reaction counts for the market: the top ones are drawn small in the corner. */
+  reactions?: ReactionCounts;
 }
 
 /** Theme token as a canvas colour ("152 80% 50%" → hsl()). */
-function token(name: string, fallback: string): string {
+export function token(name: string, fallback: string): string {
   const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   return v ? `hsl(${v})` : fallback;
 }
 
-function displayFamily(): string {
+export function displayFamily(): string {
   const probe = document.createElement('span');
   probe.className = 'font-display';
   probe.style.cssText = 'position:absolute;visibility:hidden';
@@ -30,39 +34,109 @@ function displayFamily(): string {
   return family;
 }
 
+const IMAGE_TIMEOUT_MS = 9000;
+
+/** Loads one image; resolves null on error or after a timeout so a slow CDN can never freeze the card. */
 function loadImageFrom(src: string, cors: boolean): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const img = new Image();
     if (cors) img.crossOrigin = 'anonymous';
-    img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
+    const timer = window.setTimeout(() => resolve(null), IMAGE_TIMEOUT_MS);
+    img.onload = () => {
+      window.clearTimeout(timer);
+      resolve(img);
+    };
+    img.onerror = () => {
+      window.clearTimeout(timer);
+      resolve(null);
+    };
     img.src = src;
   });
 }
 
-/**
- * The pulled card image. Card CDNs rarely send CORS headers, and a canvas drawn from such an image can't be exported,
- * so after a direct try the image comes through our hitz-img proxy, which adds them. Null only if both fail.
- */
-async function loadImage(src: string): Promise<HTMLImageElement | null> {
-  const direct = await loadImageFrom(src, true);
-  if (direct) return direct;
+const sameOrigin = (src: string): boolean => {
+  if (src.startsWith('/') && !src.startsWith('//')) return true;
+  if (src.startsWith('data:') || src.startsWith('blob:')) return true;
+  try {
+    return new URL(src, window.location.href).origin === window.location.origin;
+  } catch {
+    return false;
+  }
+};
+
+/** Fetches the image through our hitz-img edge function and returns it as a same-origin blob image (always exportable). */
+async function loadViaProxy(src: string): Promise<HTMLImageElement | null> {
   try {
     const base = import.meta.env.VITE_SUPABASE_URL as string;
     const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
-    const res = await fetch(`${base}/functions/v1/hitz-img`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', apikey: key, Authorization: `Bearer ${key}` },
-      body: JSON.stringify({ url: src }),
-    });
+    const ctrl = new AbortController();
+    const timer = window.setTimeout(() => ctrl.abort(), IMAGE_TIMEOUT_MS);
+    let res: Response;
+    try {
+      res = await fetch(`${base}/functions/v1/hitz-img`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: key, Authorization: `Bearer ${key}` },
+        body: JSON.stringify({ url: src }),
+        signal: ctrl.signal,
+      });
+    } finally {
+      window.clearTimeout(timer);
+    }
     if (!res.ok) return null;
-    return await loadImageFrom(URL.createObjectURL(await res.blob()), false);
+    const objectUrl = URL.createObjectURL(await res.blob());
+    const img = await loadImageFrom(objectUrl, false);
+    // The decoded image no longer needs the blob URL.
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+    return img;
   } catch {
     return null;
   }
 }
 
-function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+/**
+ * An image to draw on a share card. Chrome throws a SecurityError when a canvas holding a cross-origin image
+ * without CORS is exported, so: same-origin images load directly; everything else comes through the hitz-img proxy
+ * (a same-origin blob), and only if that fails is a crossOrigin="anonymous" load tried. Null if all of it fails.
+ */
+export async function loadImage(src: string): Promise<HTMLImageElement | null> {
+  if (sameOrigin(src)) return loadImageFrom(src, false);
+  return (await loadViaProxy(src)) ?? (await loadImageFrom(src, true));
+}
+
+/** canvas.toBlob as a promise that always settles (a tainted canvas throws synchronously). */
+export function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    try {
+      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Could not create the image.'))), 'image/png');
+    } catch (e) {
+      reject(e instanceof Error ? e : new Error('Could not create the image.'));
+    }
+  });
+}
+
+/** Draw the card with its images; if the export fails anyway (canvas tainted, memory), draw it once more without them. */
+export async function renderWithFallback(render: (images: boolean) => Promise<Blob>): Promise<Blob> {
+  try {
+    return await render(true);
+  } catch {
+    return render(false);
+  }
+}
+
+/** The top reactions as small text ("FLAME 12   CROWN 4"). Nothing is drawn when nobody has reacted. */
+export function drawReactions(ctx: CanvasRenderingContext2D, family: string, counts: ReactionCounts | undefined, x: number, y: number, color: string, align: 'left' | 'right' = 'left') {
+  const top = topReactions(counts, 3);
+  if (!top.length) return;
+  ctx.save();
+  ctx.textAlign = align;
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = color;
+  ctx.font = `600 26px ${family}`;
+  ctx.fillText(top.map((r) => `${REACTION_LABEL[r.kind]} ${r.n}`).join('   '), x, y);
+  ctx.restore();
+}
+
+export function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
   ctx.arcTo(x + w, y, x + w, y + h, r);
@@ -72,7 +146,7 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.closePath();
 }
 
-function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, maxLines: number): string[] {
+export function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, maxLines: number): string[] {
   const words = text.split(/\s+/);
   const lines: string[] = [];
   let line = '';
@@ -92,7 +166,7 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, max
 }
 
 /** Largest font (down to `min`) at which the text fits `maxLines` lines in `maxWidth`. Never cut with an ellipsis. */
-function fitLines(ctx: CanvasRenderingContext2D, family: string, text: string, maxWidth: number, maxLines: number, start: number, min: number) {
+export function fitLines(ctx: CanvasRenderingContext2D, family: string, text: string, maxWidth: number, maxLines: number, start: number, min: number) {
   let size = start;
   for (; size >= min; size -= 2) {
     ctx.font = `600 ${size}px ${family}`;
@@ -104,7 +178,8 @@ function fitLines(ctx: CanvasRenderingContext2D, family: string, text: string, m
 }
 
 /** Draws the 1200x675 result card and returns it as a PNG. */
-export async function renderShareCard(input: ShareCardInput): Promise<Blob> {
+export async function renderShareCard(input: ShareCardInput, opts: { images?: boolean } = {}): Promise<Blob> {
+  const withImages = opts.images !== false;
   const family = displayFamily();
   try {
     await Promise.all([document.fonts.load(`80px ${family}`), document.fonts.load(`600 28px ${family}`)]);
@@ -149,7 +224,7 @@ export async function renderShareCard(input: ShareCardInput): Promise<Blob> {
   ctx.save();
   roundRect(ctx, cx, cy, cw, ch, 22);
   ctx.clip();
-  const img = input.cardImage ? await loadImage(input.cardImage) : null;
+  const img = input.cardImage && withImages ? await loadImage(input.cardImage) : null;
   if (img) {
     const scale = Math.min((cw - 16) / img.width, (ch - 16) / img.height);
     const w = img.width * scale;
@@ -212,5 +287,10 @@ export async function renderShareCard(input: ShareCardInput): Promise<Blob> {
   ctx.fillText('hitz', SHARE_W - 60, SHARE_H - 52);
   ctx.textAlign = 'left';
 
-  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Could not create the image.'))), 'image/png'));
+  drawReactions(ctx, family, input.reactions, SHARE_W - 60, 96, muted, 'right');
+
+  return canvasToBlob(canvas);
 }
+
+/** renderShareCard that retries without images when the first export fails. Use this from buttons. */
+export const renderShareCardSafe = (input: ShareCardInput) => renderWithFallback((images) => renderShareCard(input, { images }));

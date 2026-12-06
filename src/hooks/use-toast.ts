@@ -3,6 +3,8 @@
 // Inspired by react-hot-toast library
 import * as React from "react"
 
+import { playError } from "@/lib/sound"
+
 import type {
   ToastActionElement,
   ToastProps,
@@ -144,6 +146,8 @@ type Toast = Omit<ToasterToast, "id">
 
 function toast({ ...props }: Toast) {
   const id = genId()
+  // Every error toast gets the error sound (it respects the mute toggle and never plays before a first tap).
+  if (props.variant === "destructive") playError()
 
   const update = (props: ToasterToast) =>
     dispatch({

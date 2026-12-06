@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ResultTag from './ResultTag';
+import WalletName from './WalletName';
 import { supabase } from '@/lib/supabase';
 import type { SettledRipRow } from '@/lib/social';
 
@@ -9,11 +10,14 @@ const money = (n: number) => `$${Number(n).toLocaleString('en-US', { minimumFrac
 function Item({ r }: { r: SettledRipRow }) {
   const kind = r.hit ? 'hit' : 'brick';
   return (
-    <Link to={`/u/${r.ripper}`} className="flex shrink-0 items-center gap-2 px-5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground">
+    <Link to={`/market/${r.session_id}`} className="flex shrink-0 items-center gap-2 px-5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground">
       <span className="max-w-[16rem] truncate text-foreground">{r.card_name}</span>
       {r.card_grade && <span>{r.card_grade}</span>}
       <span>·</span>
       <span className="tabular-nums text-foreground">{money(r.card_value)}</span>
+      <span>·</span>
+      <span>by</span>
+      <WalletName address={r.ripper} streak={false} className="max-w-[9rem] text-foreground" />
       <span>·</span>
       <ResultTag kind={kind} size="sm" />
       {r.chase && <ResultTag kind="chase" size="sm">Chase</ResultTag>}

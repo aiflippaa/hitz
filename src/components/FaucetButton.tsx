@@ -6,6 +6,7 @@ import { useHitzWallet } from '@/hooks/useHitzWallet';
 import { useToast } from '@/hooks/use-toast';
 import { HITZ_CONFIG } from '@/lib/config';
 import { amount } from '@/lib/format';
+import { failureToast } from '@/lib/failure';
 
 /** Mints test USDC through the program's own faucet instruction, signed in Solflare. */
 export default function FaucetButton({ block = false, className }: { block?: boolean; className?: string }) {
@@ -19,7 +20,7 @@ export default function FaucetButton({ block = false, className }: { block?: boo
     const res = await faucet();
     setBusy(false);
     if (res.ok) toast({ title: `+${amount(HITZ_CONFIG.faucetAmount)} Test USDC (bets)`, description: 'Devnet funds only, with no real value.' });
-    else toast({ title: 'Faucet failed', description: res.error, variant: 'destructive' });
+    else toast(failureToast('Faucet', res.error, 'Tap Get Test USDC again. If it repeats, wait a minute: the devnet faucet can be rate-limited.'));
   };
 
   return (

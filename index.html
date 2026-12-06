@@ -37,10 +37,21 @@
       /* Paint the dark shell before JS loads so there is no white flash. */
       html, body { background: #0A0B0F; margin: 0; }
     </style>
-  </head>
+  <script>
+  window.op=window.op||function(){var n=[];return new Proxy(function(){arguments.length&&n.push([].slice.call(arguments))},{get:function(t,r){return"q"===r?n:function(){n.push([r].concat([].slice.call(arguments)))}} ,has:function(t,r){return"q"===r}}) }();
+  window.op('init', {
+    apiUrl: 'https://openpanel.trynoah.ai/api',
+    clientId: '4fc181e3-53c5-4e0f-a350-4973693a561b',
+    trackScreenViews: true,
+    trackOutgoingLinks: true,
+    trackAttributes: true,
+  });
+</script>
+<script src="https://openpanel.dev/op1.js" defer async></script>
+</head>
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
-    <script src="https://content.trynoah.ai/utils.js"></script>
+    
   </body>
 </html>

@@ -18,6 +18,7 @@ const betButton = cva(
       interactive: { true: 'cursor-pointer active:scale-[0.96]', false: 'cursor-default' },
       result: { none: '', won: '', lost: 'opacity-30 saturate-0' },
       picked: { true: '', false: '' },
+      needed: { true: '!border-chase bg-chase/[0.10] shadow-glow-chase ring-2 ring-chase/60', false: '' },
     },
     compoundVariants: [
       { tone: 'hit', picked: true, className: 'border-hit bg-hit/15 shadow-glow-hit ring-2 ring-hit/50' },
@@ -48,11 +49,13 @@ interface Props {
   myStake?: number;
   interactive: boolean;
   result?: 'none' | 'won' | 'lost';
+  /** The other side already has bets and this one is empty: nothing pays out until someone takes it. */
+  needed?: boolean;
   onClick?: () => void;
 }
 
 /** Big one-tap bet button with live implied payout for the selected stake. */
-export default function BetButton({ side, stake, multiple, myStake = 0, interactive, result = 'none', onClick }: Props) {
+export default function BetButton({ side, stake, multiple, myStake = 0, interactive, result = 'none', needed = false, onClick }: Props) {
   const tone = toneForSide(side);
   const payout = stake * multiple;
 
@@ -62,8 +65,11 @@ export default function BetButton({ side, stake, multiple, myStake = 0, interact
       onClick={interactive ? onClick : undefined}
       aria-disabled={!interactive}
       aria-label={`Bet ${usd(stake, stake % 1 !== 0)} on ${side}`}
-      className={betButton({ tone, interactive, result, picked: myStake > 0 })}
+      className={betButton({ tone, interactive, result, picked: myStake > 0, needed: needed && myStake <= 0 })}
     >
+      {needed && myStake <= 0 && (
+        <span className="absolute left-2 top-2 rounded-full bg-chase px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-background">Needs a bet</span>
+      )}
       {result === 'won' && <Trophy className={cn('absolute right-3 top-3 h-4 w-4', TEXT[tone])} />}
       {myStake > 0 && (
         <span className="absolute left-2 top-2 max-w-[calc(100%-3rem)] truncate rounded-full bg-foreground px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider tabular-nums text-background">
@@ -83,7 +89,14 @@ export default function BetButton({ side, stake, multiple, myStake = 0, interact
           {multiple > 0 ? `Est. pays ${usd(payout, true)}` : 'First bet'}
         </motion.span>
       </AnimatePresence>
-      <span className="text-[11px] font-medium tabular-nums text-muted-foreground">{multiple > 0 ? mult(multiple) : 'Sets the odds'}</span>
+      {needed ? (
+        <span className="text-[12px] font-bold uppercase tabular-nums tracking-wide text-chase">
+          Take {side}
+          {multiple > 0 ? ` · pays ${mult(multiple)}` : ''}
+        </span>
+      ) : (
+        <span className="text-[11px] font-medium tabular-nums text-muted-foreground">{multiple > 0 ? mult(multiple) : 'Sets the odds'}</span>
+      )}
     </button>
   );
 }

@@ -63,16 +63,18 @@ Built for the Solana Foundation **Perps & Prediction Markets** hackathon, Dec 1�
 |---|---|
 | **Anchor program** (Solana devnet) | Markets, shared pools, bets, lock, settle, claim and refund. Program ID: [`Bg9ft6e39EqEZ8xz1fizuUZx8tFdm7UDtrTKc7YDUVGa`](https://solscan.io/account/Bg9ft6e39EqEZ8xz1fizuUZx8tFdm7UDtrTKc7YDUVGa?cluster=devnet) |
 | **Web app** | React + Vite + Tailwind front end, Solana wallet adapter. Wallet connection through Solflare on desktop, Android and iPhone |
-| **Resolver** (edge function) | Reads the pulled card and its buyback value from Collector Crypt and settles markets onchain |
-| **Indexer** (edge function) | Turns program events into profiles, stats, leaderboard and pack stats |
-| **Timer + auto-ripper** (edge functions) | Locks markets at 0:00 and buys and opens the pack through the Gacha API |
+| **Resolver** (`hitz-resolver`) | Reads the pulled card and its buyback value from Collector Crypt and settles markets onchain |
+| **Indexer** (`hitz-indexer`) | Turns program events into profiles, stats, leaderboard and pack stats |
+| **Timer + auto-ripper** (`hitz-timer`, `hitz-autorip`) | Locks markets at 0:00 and buys and opens the pack through the Gacha API, for any timer from 1 minute to 24 hours |
+| **Social + streams** (`hitz-profile`, `hitz-react`, `hitz-stream`, `hitz-packstats`) | Usernames, follows, reactions, stream links and pack stats |
+| **Share previews** (`hitz-og`, `hitz-img`, Netlify functions) | Per-market link previews and share images |
 | **Database** (Supabase) | Usernames, follows, reactions, stream links, cached stats |
 
 **Collector Crypt Gacha API flow:** `generatePack` → sign → `submitTransaction` → `openPack`, then `pack/status` and `buyback/check` by memo. The memo ties the purchase, the card and its buyback value together.
 
 ## About this code
 
-This repo is a cleaned public copy of the HITZ source: every key and wallet file was removed and replaced with environment variables. This snapshot is from Dec 3, 2026. Stream links and stream tools, custom timers (1 minute to 24 hours), the scheduled auto-rip function, pack stats and the cross-device fixes were added after it and are live on [hitz.rip](https://hitz.rip); they'll be synced here.
+This repo is a cleaned public copy of the HITZ source: every key and wallet file was removed and replaced with environment variables. It matches what runs on [hitz.rip](https://hitz.rip) as of Dec 5, 2026.
 
 ## Run it locally
 

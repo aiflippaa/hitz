@@ -4,7 +4,7 @@
 //      value from /api/buyback/check?memo= (6 decimals).
 //   B. Fallback ("Open Collector Crypt"): the ripper's first mainnet pack purchase with blockTime > the devnet lock time.
 //   Whichever purchase landed first after the lock wins, so buying two packs can't pick the better card.
-//   Then resolve_rip(pulled_value, rip_signature) signed by RESOLVER_SECRET_KEY and the settled_rips record.
+//   Then resolve_rip(pulled_value, rip_signature) signed by RESOLVER_SECRET_KEY (or the devnet deploy wallet fallback) and the settled_rips record.
 // No purchase within 15 minutes of lock (or the wrong pack) -> trigger_refund. A paid pack that never gets valued
 // is refunded after 60 minutes. Rate-limited to one run every 8 seconds (hitz-gacha may force a run).
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.57.4';

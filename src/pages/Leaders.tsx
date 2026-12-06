@@ -2,11 +2,14 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Avatar from '@/components/Avatar';
 import EmptyState from '@/components/EmptyState';
+import StreamLiveBadge from '@/components/StreamLiveBadge';
 import WalletName from '@/components/WalletName';
+import { useHitz } from '@/hooks/useHitz';
 import { useResults } from '@/hooks/useResults';
 import { actionButtonVariants } from '@/lib/buttonVariants';
 import { amount } from '@/lib/format';
-import { buildProfiles, startOfTodayUtc, type Profile } from '@/lib/social';
+import SafeSection from '@/components/SafeSection';
+import { buildProfiles, startOfLocalDay, type Profile } from '@/lib/social';
 import { cn } from '@/lib/utils';
 
 type Range = 'today' | 'all';
@@ -15,6 +18,15 @@ const FRAMES = ['frame-gold', 'frame-silver', 'frame-bronze'] as const;
 const FRAME_LABEL = ['Gold', 'Silver', 'Bronze'] as const;
 
 const Bone = ({ className }: { className?: string }) => <div className={cn('animate-pulse rounded-2xl bg-surface-raised', className)} />;
+
+/** Red LIVE badge when this wallet has an open or locked market with a stream link (manual or auto-rip). */
+function RipperStreamBadge({ wallet }: { wallet: string }) {
+  const { sessions } = useHitz();
+  const live = sessions.find(
+    (s) => (s.status === 'OPEN' || s.status === 'LOCKED' || s.status === 'RIPPING') && (s.auto?.creator ?? s.ripper.address) === wallet,
+  );
+  return <StreamLiveBadge id={live?.id ?? null} />;
+}
 
 function Row({ p, rank }: { p: Profile; rank: number }) {
   const top = rank <= 3;
@@ -32,7 +44,10 @@ function Row({ p, rank }: { p: Profile; rank: number }) {
           <span className="w-6 shrink-0 text-center text-sm font-semibold tabular-nums text-muted-foreground">{rank}</span>
           <Avatar seed={p.wallet} size={40} />
           <div className="min-w-0 flex-1">
-            <WalletName address={p.wallet} className="block truncate text-[15px] font-semibold" />
+            <span className="flex min-w-0 items-center gap-1.5">
+              <WalletName address={p.wallet} className="block truncate text-[15px] font-semibold" />
+              <RipperStreamBadge wallet={p.wallet} />
+            </span>
             <p className="text-xs tabular-nums text-muted-foreground">
               {p.wins}-{p.losses} · {Math.round(p.winRate * 100)}% win
               {p.streak > 0 && <span> · streak {p.streak}</span>}
@@ -48,21 +63,33 @@ function Row({ p, rank }: { p: Profile; rank: number }) {
   );
 }
 
-const Leaders = () => {
+/** Leaderboard. `embedded` = the section on the LIVE page (smaller heading, scroll target #leaders). */
+const Leaders = ({ embedded = false }: { embedded?: boolean }) => (
+  <SafeSection label="the leaderboard">
+    <LeadersBoard embedded={embedded} />
+  </SafeSection>
+);
+
+const LeadersBoard = ({ embedded }: { embedded: boolean }) => {
   const { rows, loading, error, reload } = useResults();
   const [range, setRange] = useState<Range>('today');
 
   const board = useMemo(() => {
-    const since = Date.parse(startOfTodayUtc());
+    // "Today" is the viewer's own calendar day, not UTC, so evening markets still count.
+    const since = Date.parse(startOfLocalDay());
     const scoped = range === 'today' ? rows.filter((r) => Date.parse(r.settled_at) >= since) : rows;
     return [...buildProfiles(scoped, rows).values()].sort((a, b) => b.profit - a.profit || b.wins - a.wins);
   }, [rows, range]);
 
   return (
-    <div className="flex flex-col gap-5">
+    <div id="leaders" className="flex scroll-mt-24 flex-col gap-5">
       <header>
         <p className="kicker">Leaderboard</p>
-        <h1 className="mt-2 font-display text-5xl uppercase leading-none">Leaders</h1>
+        {embedded ? (
+          <h2 className="mt-2 font-display text-3xl uppercase leading-none">Leaders</h2>
+        ) : (
+          <h1 className="mt-2 font-display text-5xl uppercase leading-none">Leaders</h1>
+        )}
         <p className="mt-2 text-sm text-muted-foreground">Ranked by profit on settled calls. Refunds don't count.</p>
       </header>
 
@@ -101,7 +128,7 @@ const Leaders = () => {
       ) : board.length === 0 ? (
         <EmptyState
           title={range === 'today' ? 'No settled calls today' : 'No settled calls yet'}
-          body="Rankings appear as soon as the first market settles."
+          body={range === 'today' ? 'Nothing has settled since midnight in your time zone. All-time shows every settled call.' : 'Rankings appear as soon as the first market settles.'}
         />
       ) : (
         <ol className="flex flex-col gap-3">

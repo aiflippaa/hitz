@@ -23,7 +23,7 @@ export interface HitzStore {
   claimSession: (sessionId: string) => Promise<ClaimResult>;
   claimAll: () => Promise<ClaimResult>;
   faucet: () => Promise<TxResult>;
-  goLive: (input: { pack: Pack; chaseMultiple: number; durationSecs: number }) => Promise<GoLiveResult>;
+  goLive: (input: { pack: Pack; chaseMultiple: number; durationSecs: number; streamUrl?: string | null }) => Promise<GoLiveResult>;
   /** Ripper-only lock_rip. The real devnet lock slot is recorded onchain. */
   lockRip: (sessionId: string) => Promise<TxResult>;
   refresh: () => void;

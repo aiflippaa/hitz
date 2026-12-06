@@ -22,7 +22,7 @@ export default function QrCode({ value, size = 160, className }: { value: string
 
   return (
     <div className={cn('rounded-2xl bg-white p-2.5', className)} style={{ width: size, height: size }}>
-      {src && <img src={src} alt={`QR code for ${value}`} className="h-full w-full" style={{ imageRendering: 'pixelated' }} />}
+      {src && <img src={src} alt={`QR code for ${value}`} width={size} height={size} decoding="async" className="h-full w-full" style={{ imageRendering: 'pixelated' }} />}
     </div>
   );
 }

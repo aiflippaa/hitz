@@ -83,8 +83,34 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  /* Visible keyboard focus on everything that can be tabbed to, in the accent color. Mouse and touch taps don't show it. */
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+
+  /* Never let a wide child create sideways scrolling on a 320px phone. */
+  /* The sticky header + ticker is about 6.5rem tall: anchored and scrolled-to content lands below it. */
+  html {
+    scroll-padding-top: calc(7rem + env(safe-area-inset-top));
+  }
+
+  html,
+  body {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  /* 16px minimum stops iPhone Safari from zooming the page when a field is focused. */
+  input,
+  textarea,
+  select {
+    font-size: max(16px, 1em);
+  }
+
   body {
     min-height: 100vh;
+    min-height: 100dvh;
     background-color: hsl(var(--background));
     background-image: var(--spotlight);
     background-repeat: no-repeat;

@@ -1,5 +1,6 @@
 import { useWallet } from '@solana/wallet-adapter-react';
 import { useCallback, useEffect, useState } from 'react';
+import { bumpFollow } from '@/lib/followStats';
 import { supabase } from '@/lib/supabase';
 
 /** Rippers the connected wallet follows. Follow state lives in Supabase. */
@@ -34,6 +35,8 @@ export function useFollows() {
         else n.add(ripper);
         return n;
       });
+      // Followers / Following counts on every open profile change right now, not after a reload.
+      bumpFollow(me, ripper, !was);
       const { error } = was
         ? await supabase.from('follows').delete().eq('follower', me).eq('ripper', ripper)
         : await supabase.from('follows').insert({ follower: me, ripper });
@@ -44,6 +47,7 @@ export function useFollows() {
           else n.delete(ripper);
           return n;
         });
+        bumpFollow(me, ripper, was);
         return { ok: false, error: error.message };
       }
       return { ok: true };

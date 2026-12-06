@@ -7,9 +7,8 @@ import { cn } from '@/lib/utils';
 
 const NAV = [
   { to: '/', label: 'Live', end: true },
-  { to: '/ripper', label: 'Go live', end: false },
-  { to: '/leaders', label: 'Leaders', end: false },
-  { to: '/me', label: 'My bets', end: false },
+  { to: '/ripper', label: 'Rip', end: false },
+  { to: '/u/me', label: 'Me', end: false },
 ];
 
 export default function TopBar() {

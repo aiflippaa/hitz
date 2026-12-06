@@ -10,6 +10,7 @@ import { useHitz } from '@/hooks/useHitz';
 import { useToast } from '@/hooks/use-toast';
 import { actionButtonVariants } from '@/lib/buttonVariants';
 import { usd } from '@/lib/format';
+import { failureToast } from '@/lib/failure';
 import { buildPositions, summarize } from '@/lib/positions';
 import type { RipSession } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -69,7 +70,7 @@ export default function PayoutClaim({ session, ready }: { session: RipSession; r
                       playCash();
                       toast({ title: `Claimed ${usd(res.amount, true)}`, description: 'Sent to your test USDC balance.' });
                     } else {
-                      toast({ title: 'Claim failed', description: res.error, variant: 'destructive' });
+                      toast(failureToast('Claim', res.error, 'Your payout is safe onchain. Tap Claim to try again.'));
                     }
                   });
                 }}

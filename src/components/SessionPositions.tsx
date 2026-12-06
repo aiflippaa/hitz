@@ -4,6 +4,7 @@ import SideChip from './SideChip';
 import { useHitz } from '@/hooks/useHitz';
 import { useToast } from '@/hooks/use-toast';
 import { usd } from '@/lib/format';
+import { failureToast } from '@/lib/failure';
 import { buildPositions, summarize } from '@/lib/positions';
 import type { RipSession } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -49,7 +50,7 @@ export default function SessionPositions({ session }: { session: RipSession }) {
           onClick={() => {
             void claimSession(session.id).then((res) => {
               if (res.ok) toast({ title: `Claimed ${usd(res.amount, true)}`, description: 'Sent to your test USDC balance.' });
-              else toast({ title: 'Claim failed', description: res.error, variant: 'destructive' });
+              else toast(failureToast('Claim', res.error, 'Your payout is safe onchain. Tap Claim to try again.'));
             });
           }}
         >

@@ -58,6 +58,25 @@ export function isMarketRefunded(session: RipSession, market: MarketKind): boole
   return session.pools[a] <= 0 || session.pools[b] <= 0;
 }
 
+/** The side with $0 when the other side has bets (a one-sided market). Null when both sides have money or both are empty. */
+export function emptySide(pools: Pools, market: MarketKind): Side | null {
+  const [a, b] = marketSides(market);
+  if (pools[a] > 0 && pools[b] <= 0) return b;
+  if (pools[b] > 0 && pools[a] <= 0) return a;
+  return null;
+}
+
+/** Markets of this rip that currently have money on one side only. */
+export const oneSidedMarkets = (session: RipSession): MarketKind[] =>
+  (['HIT_BRICK', 'CHASE'] as const).filter((m) => emptySide(session.pools, m) !== null);
+
+/** Plain-language reason a market refunds. */
+export function refundWhy(session: RipSession, market: MarketKind): string {
+  if (session.status === 'VOID') return 'the market expired before it settled';
+  if (emptySide(session.pools, market)) return 'nobody took the other side';
+  return 'no bets were placed';
+}
+
 export function settleBet(bet: Bet, session: RipSession): { state: BetState; payout: number } {
   const market = marketOf(bet.side);
   if (isMarketRefunded(session, market)) return { state: 'REFUND', payout: bet.amount };
